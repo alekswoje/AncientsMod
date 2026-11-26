@@ -213,15 +213,31 @@ public final class HunterTreeScreen extends Screen {
         if (tip != null && !tip.isEmpty()) ctx.drawTooltip(this.textRenderer, tip, mouseX, mouseY);
     }
 
+    /** The world rectangle the tree view shows (minX, minY, maxX, maxY), padded so a node half off screen still draws. */
+    private float[] viewRect() {
+        float pad = 24f / Math.max(0.05f, zoom);
+        return new float[] { toWorldX(COL_W + 2) - pad, toWorldY(6) - pad,
+                toWorldX(this.width - 6) + pad, toWorldY(this.height - 6) + pad };
+    }
+
+    private static boolean outside(float[] v, float x0, float y0, float x1, float y1) {
+        return Math.max(x0, x1) < v[0] || Math.min(x0, x1) > v[2] || Math.max(y0, y1) < v[1] || Math.min(y0, y1) > v[3];
+    }
+
     private void drawEdges(DrawContext ctx, HunterTreeLayoutPayload l, HunterTreeStatePayload s) {
         boolean frontier = s.points() > 0 && !s.readOnly();
+        // Only what the view shows: the Map 6 tree has about 3,400 link segments, most of them off
+        // screen whenever you are zoomed in.
+        float[] view = viewRect();
         for (int i = 0; i < l.edgeA().length; i++) {
             int a = l.edgeA()[i], b = l.edgeB()[i];
-            boolean ta = taken(l, s, a), tb = taken(l, s, b);
-            int st = ta && tb ? 0 : (ta || tb) && frontier ? 1 : 2;
             var na = l.nodes().get(a);
             var nb = l.nodes().get(b);
-            if (na.wheel() && nb.wheel() && Math.abs(na.cx() - nb.cx()) < 0.5 && Math.abs(na.cy() - nb.cy()) < 0.5) {
+            boolean arc = na.wheel() && nb.wheel() && Math.abs(na.cx() - nb.cx()) < 0.5 && Math.abs(na.cy() - nb.cy()) < 0.5;
+            if (!arc && outside(view, na.px(), na.py(), nb.px(), nb.py())) continue;
+            boolean ta = taken(l, s, a), tb = taken(l, s, b);
+            int st = ta && tb ? 0 : (ta || tb) && frontier ? 1 : 2;
+            if (arc) {
                 // Same wheel: an arc around its centre, the short way.
                 float cx = na.cx(), cy = na.cy();
                 double ra = Math.hypot(na.px() - cx, na.py() - cy);
@@ -229,7 +245,12 @@ public final class HunterTreeScreen extends Screen {
                 double dt = angB - angA;
                 while (dt > Math.PI) dt -= 2 * Math.PI;
                 while (dt < -Math.PI) dt += 2 * Math.PI;
-                int steps = Math.max(1, (int) Math.ceil(Math.abs(dt) * ra / 6.0));
+                // The arc bulges at most ra * (1 - cos(dt / 2)) past the line between its ends.
+                float bulge = (float) (ra * (1 - Math.cos(Math.abs(dt) / 2)));
+                if (outside(view, Math.min(na.px(), nb.px()) - bulge, Math.min(na.py(), nb.py()) - bulge,
+                        Math.max(na.px(), nb.px()) + bulge, Math.max(na.py(), nb.py()) + bulge)) continue;
+                // One segment per 6 screen px (it was 6 world px), so a zoomed-out view draws far fewer.
+                int steps = Math.max(1, (int) Math.ceil(Math.abs(dt) * ra * zoom / 6.0));
                 float px = na.px(), py = na.py();
                 for (int k = 1; k <= steps; k++) {
                     double t = angA + dt * k / steps;
@@ -260,8 +281,10 @@ public final class HunterTreeScreen extends Screen {
 
     private void drawNodes(DrawContext ctx, HunterTreeLayoutPayload l, HunterTreeStatePayload s, int hovered) {
         boolean[] found = search.active() ? search.matches(l) : null;
+        float[] view = viewRect();
         for (int i = 0; i < l.nodes().size(); i++) {
             var n = l.nodes().get(i);
+            if (outside(view, n.px(), n.py(), n.px(), n.py())) continue;
             int icon = nodeIcon(n);
             int st = nodeState(l, s, i);
             int cx = Math.round(n.px()), cy = Math.round(n.py());

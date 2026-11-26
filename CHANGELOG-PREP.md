@@ -14,6 +14,8 @@
 
 ## UI & Screens
 
+- The **Hunter tree** screen only draws what is on screen, so a big tree no longer lags when you pan or zoom.
+
 ## Input & Keybinds
 
 ## Networking & Server Integration
