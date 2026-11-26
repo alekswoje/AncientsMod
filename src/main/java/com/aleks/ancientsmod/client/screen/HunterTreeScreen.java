@@ -42,7 +42,7 @@ public final class HunterTreeScreen extends Screen {
     private static final Identifier TITLE = tex("title");
     private static final Identifier STATS = tex("stats");
 
-    private static final int ICON_W = 21, ICON_H = 17, KINDS = 28;
+    private static final int ICON_W = 21, ICON_H = 17, KINDS = 48;
     private static final int COL_W = 104, COL_X = 12, PLAQUE_W = 80, PLAQUE_H = 13;
     private static final int P_TAB = 0, P_TAB_SEL = 1, P_RESPEC = 2, P_RESPEC_ARMED = 3, P_OPEN = 4;
     private static final int ACTION_TAKE = 0, ACTION_REFUND = 1, ACTION_RESPEC = 2, ACTION_PRESET = 3, ACTION_CLOSED = 4, ACTION_AUTO = 6;
@@ -117,6 +117,10 @@ public final class HunterTreeScreen extends Screen {
     private boolean inTree(double mx, double my) { return mx > COL_W + 2 && mx < this.width - 6 && my > 6 && my < this.height - 6; }
 
     private static int halfW(int icon) {
+        // Rows 28..45: the Map 6 notables' own icons; 46 and 47: small and major damage over time.
+        if (icon >= 28 && icon <= 45) return 8;
+        if (icon == 46) return 5;
+        if (icon == 47) return 6;
         if (icon == 0 || (icon >= 13 && icon <= 16)) return 8;
         if (icon == 17 || icon == 18) return 10;
         if (icon >= 23 && icon <= 25) return 5;
