@@ -13,7 +13,11 @@ class HunterTreeScreenTest {
         assertEquals(8, HunterTreeScreen.statIcon(10));
         assertEquals(9, HunterTreeScreen.statIcon(11));
         assertEquals(-1, HunterTreeScreen.statIcon(12));
-        assertEquals(-1, HunterTreeScreen.statIcon(13));
+        assertEquals(0, HunterTreeScreen.statIcon(13));
+        assertEquals(10, HunterTreeScreen.statIcon(38));
+        assertEquals(12, HunterTreeScreen.statIcon(41));
+        assertEquals(-1, HunterTreeScreen.statIcon(42));
+        for (int i = 0; i < 64; i++) assertTrue(HunterTreeScreen.statIcon(i) < 16);
     }
 
     private static HunterTreeLayoutPayload.Node node(int kind, int icon, int stat) {

@@ -444,8 +444,11 @@ public final class HunterTreeScreen extends Screen {
         return tip;
     }
 
-    /** Icons in gui/hunter/stats.png: HunterStat ordinals 0..7, then crit chance and crit multiplier. */
-    private static final int STAT_ICONS = 10;
+    /**
+     * Icons in gui/hunter/stats.png: HunterStat ordinals 0..7, then crit chance and crit multiplier,
+     * then the Map 6 icons: 10 Ignite, 11 Poison, 12 Shock, 13 area, 14 life, 15 damage over time.
+     */
+    private static final int STAT_ICONS = 16;
 
     /**
      * A stat's stats.png icon. Flight and Marksman have no art of their own yet and borrow
@@ -460,6 +463,18 @@ public final class HunterTreeScreen extends Screen {
             case 9 -> 0; // Marksman -> Predation
             case STAT_CRIT_CHANCE -> 8;
             case STAT_CRIT_MULTI -> 9;
+            // Map 6 stats (the server's HunterStat order from 13): weapon damage, speed, crit chance
+            // and crit multiplier borrow the plain stat's icon; the rest have their own.
+            case 13, 14, 15, 16, 17 -> 0;
+            case 18, 19, 20, 21, 22, 29 -> 7;
+            case 23, 24, 25 -> 8;
+            case 26, 27, 28 -> 9;
+            case 30, 36 -> 14;          // maximum life, Recoup
+            case 31, 32, 34, 37, 40 -> 15; // damage over time, its multiplier, faster, ailment duration, Bleed chance
+            case 33, 41 -> 12;          // Shock effect, Shock chance
+            case 35 -> 13;              // area of effect
+            case 38 -> 10;              // Ignite chance
+            case 39 -> 11;              // Poison chance
             default -> -1;
         };
     }
