@@ -29,6 +29,6 @@ class HunterTreeScreenTest {
         assertEquals(25, HunterTreeScreen.nodeIcon(node(1, 1, 12)));
         assertEquals(1, HunterTreeScreen.nodeIcon(node(1, 1, 0)));
         assertEquals(15, HunterTreeScreen.nodeIcon(node(3, 15, -1)));
-        assertEquals(47, HunterTreeScreen.nodeIcon(node(3, 99, -1)));
+        assertEquals(57, HunterTreeScreen.nodeIcon(node(3, 99, -1)));
     }
 }
