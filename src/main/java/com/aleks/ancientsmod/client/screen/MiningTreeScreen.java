@@ -49,8 +49,8 @@ public final class MiningTreeScreen extends Screen {
     /**
      * Rows 51..64: the Map 6 tree's own icons (PrisonsCore MiningModIcons). The server sends the row as the node's
      * icon byte; a Map 5 server never sends one this high. 51 Trail; 52/53, 54/55, 56/57 small and greater Shatter
-     * Chance, Powerball Chance and Vault Key Find; 58..60 Wide Crater, Twin Cores, Dense Core; 61..64 the keystones
-     * Great Crater, Bombard, Skyfall, Lodestar.
+     * Chance, Powerball Chance and Vault Key Find; 58..60 Wide Crater, Twin Cores, Dense Core; 61, 62, 64 the keystones
+     * Great Crater, Bombard, Lodestar; 63 the Wellhead notable.
      */
     private static final int ROW_MAP6 = 51;
     private static final int ROW_SEAM = 0, ROW_SMALL = 1, ROW_MAJOR = 12, ROW_EFFECT = 23, ROW_KEYSTONE = 28,
@@ -179,7 +179,7 @@ public final class MiningTreeScreen extends Screen {
     /** Half the drawn icon's width for a nodes.png row: small 11, major 13, notable 17, keystone 21. */
     private static int halfW(int row) {
         if (row >= ROW_MAP6) {
-            if (row >= 61) return 10;
+            if (row >= 61) return row == 63 ? 8 : 10;   // 63 is the Wellhead notable
             if (row >= 58) return 8;
             return row == 53 || row == 55 || row == 57 ? 6 : 5;
         }
