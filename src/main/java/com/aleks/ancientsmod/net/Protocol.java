@@ -81,6 +81,32 @@ public final class Protocol {
     public static final int RATE_EXPEDITION_MAP_CHUNK_PER_SEC = 32;
     public static final int RATE_EXPEDITION_MARKERS_PER_SEC = 8;
 
+    // ── World map (bundled minimap), minor 14 ──────────────────────────────────────────────
+    /** S2C: the world we are in: {@code varintString world, short minY, byte flags, varint regionCount,
+     *  then int rx, int rz, long hash, varint size each; varint poiCount, then byte kind, int x, short y,
+     *  int z, varintString label each}. */
+    public static final byte PKT_WORLDMAP_MANIFEST = 72;
+    /** S2C: a slice of one region body: {@code varintString world, int rx, int rz, long hash, varint index,
+     *  varint count, varint length, bytes}. */
+    public static final byte PKT_WORLDMAP_REGION_CHUNK = 73;
+    /** S2C, once a second: {@code varintString world, varint count, then byte kind, int x, int z, int rgb,
+     *  varintString label each}. */
+    public static final byte PKT_WORLDMAP_MARKERS = 74;
+    /** C2S: regions we lack: {@code varintString world, varint count (<= 256), then int rx, int rz each}. */
+    public static final byte PKT_WORLDMAP_REQ = (byte) 163;
+    public static final int WORLDMAP_FLAG_PENDING = 1, WORLDMAP_FLAG_ROOFED = 2, WORLDMAP_FLAG_NONE_HERE = 4;
+    public static final int WORLDMAP_POI_MINE = 1, WORLDMAP_POI_WARP = 2, WORLDMAP_POI_NPC = 3;
+    public static final int WORLDMAP_MARKER_GANG = 1, WORLDMAP_MARKER_EVENT = 2;
+    public static final int MAX_WORLDMAP_REGIONS = 4096;
+    public static final int MAX_WORLDMAP_POIS = 256;
+    public static final int MAX_WORLDMAP_MARKERS = 128;
+    public static final int MAX_WORLDMAP_CHUNK_BYTES = 32_768;
+    public static final int MAX_WORLDMAP_REGION_BYTES = 4 * 1024 * 1024;
+    public static final int WORLDMAP_MAX_LABEL = 32;
+    public static final int RATE_WORLDMAP_MANIFEST_PER_SEC = 4;
+    public static final int RATE_WORLDMAP_CHUNK_PER_SEC = 80;
+    public static final int RATE_WORLDMAP_MARKERS_PER_SEC = 4;
+
     /** S2C: one chunk of the Hunter tree definition. {@code int version, varint index,
      *  varint count, varint length, bytes}, same scheme as {@link #PKT_EXPEDITION_MAP_CHUNK}.
      *  The reassembled body is decoded by {@code HunterTreeLayoutPayload}. Minor 11. */
@@ -1148,8 +1174,11 @@ public final class Protocol {
      *  five only to an account that has opened the fifth socket; everyone else, and
      *  every client below this, keeps getting four. Must match the plugin's
      *  {@code PrisonsModChannel.JEWEL_SETTING_PROTOCOL_MINOR}.
+     *  Minor 14 = client draws the bundled world map ({@link #PKT_WORLDMAP_MANIFEST},
+     *  {@link #PKT_WORLDMAP_REGION_CHUNK}, {@link #PKT_WORLDMAP_MARKERS} S2C / {@link #PKT_WORLDMAP_REQ}
+     *  C2S). Must match the plugin's {@code PrisonsModChannel.WORLDMAP_PROTOCOL_MINOR}.
      */
-    public static final int PROTOCOL_MINOR = 13;
+    public static final int PROTOCOL_MINOR = 14;
     /**
      * Client request: "I want to ping this world-space point for my gang."
      * Payload carries only coordinates + a hold-flag. Server authenticates the

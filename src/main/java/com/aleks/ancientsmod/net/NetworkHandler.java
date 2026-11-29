@@ -403,6 +403,59 @@ public final class NetworkHandler {
                     buf.readBytes(chunk);
                     com.aleks.ancientsmod.client.hud.ExpeditionMapState.onChunk(version, chunkIndex, chunkCount, chunk);
                 }
+                case Protocol.PKT_WORLDMAP_MANIFEST -> {
+                    if (!RATE_LIMITER.tryAcquire(RateLimiter.Kind.WORLDMAP_MANIFEST)) return;
+                    String world = buf.readString(64);
+                    int minY = buf.readShort();
+                    int flags = buf.readUnsignedByte();
+                    int n = buf.readVarInt();
+                    if (n < 0 || n > Protocol.MAX_WORLDMAP_REGIONS) return;
+                    java.util.List<com.aleks.ancientsmod.client.map.WorldMapStore.RegionInfo> regions = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) {
+                        int rx = buf.readInt(), rz = buf.readInt();
+                        long hash = buf.readLong();
+                        int size = buf.readVarInt();
+                        if (size < 0 || size > Protocol.MAX_WORLDMAP_REGION_BYTES) return;
+                        regions.add(new com.aleks.ancientsmod.client.map.WorldMapStore.RegionInfo(rx, rz, hash, size));
+                    }
+                    int pc = buf.readVarInt();
+                    if (pc < 0 || pc > Protocol.MAX_WORLDMAP_POIS) return;
+                    java.util.List<com.aleks.ancientsmod.client.map.WorldMapStore.Poi> pois = new java.util.ArrayList<>(pc);
+                    for (int i = 0; i < pc; i++) {
+                        int kind = buf.readUnsignedByte();
+                        int x = buf.readInt();
+                        int y = buf.readShort();
+                        int z = buf.readInt();
+                        String label = buf.readString(Protocol.WORLDMAP_MAX_LABEL * 4);
+                        pois.add(new com.aleks.ancientsmod.client.map.WorldMapStore.Poi(kind, x, y, z, label));
+                    }
+                    com.aleks.ancientsmod.client.map.WorldMapStore.onManifest(world, minY, flags, regions, pois);
+                }
+                case Protocol.PKT_WORLDMAP_REGION_CHUNK -> {
+                    if (!RATE_LIMITER.tryAcquire(RateLimiter.Kind.WORLDMAP_CHUNK)) return;
+                    String world = buf.readString(64);
+                    int rx = buf.readInt(), rz = buf.readInt();
+                    long hash = buf.readLong();
+                    int index = buf.readVarInt(), count = buf.readVarInt(), len = buf.readVarInt();
+                    if (len < 0 || len > Protocol.MAX_WORLDMAP_CHUNK_BYTES || buf.readableBytes() < len) return;
+                    byte[] data = new byte[len];
+                    buf.readBytes(data);
+                    com.aleks.ancientsmod.client.map.WorldMapStore.onRegionChunk(world, rx, rz, hash, index, count, data);
+                }
+                case Protocol.PKT_WORLDMAP_MARKERS -> {
+                    if (!RATE_LIMITER.tryAcquire(RateLimiter.Kind.WORLDMAP_MARKERS)) return;
+                    String world = buf.readString(64);
+                    int n = buf.readVarInt();
+                    if (n < 0 || n > Protocol.MAX_WORLDMAP_MARKERS) return;
+                    java.util.List<com.aleks.ancientsmod.client.map.WorldMapStore.Marker> list = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) {
+                        int kind = buf.readUnsignedByte();
+                        int x = buf.readInt(), z = buf.readInt(), rgb = buf.readInt();
+                        String label = buf.readString(Protocol.WORLDMAP_MAX_LABEL * 4);
+                        list.add(new com.aleks.ancientsmod.client.map.WorldMapStore.Marker(kind, x, z, rgb, label));
+                    }
+                    com.aleks.ancientsmod.client.map.WorldMapStore.onMarkers(world, list);
+                }
                 case Protocol.PKT_EXPEDITION_MARKERS -> {
                     if (!RATE_LIMITER.tryAcquire(RateLimiter.Kind.EXPEDITION_MARKERS)) return;
                     com.aleks.ancientsmod.client.hud.ExpeditionMapState.onMarkers(
@@ -690,6 +743,27 @@ public final class NetworkHandler {
     }
 
     /** Attack key held or let go with a sword or axe out (see {@link Protocol#PKT_MELEE_HOLD}). */
+    /** Asks for world map regions we have no copy of (see {@link Protocol#PKT_WORLDMAP_REQ}). */
+    public static void sendWorldMapRequest(String world, java.util.List<com.aleks.ancientsmod.client.map.WorldMapStore.RegionInfo> regions) {
+        if (!ServerAllowlist.isAllowed()) return;
+        if (!ClientPlayNetworking.canSend(RawPayload.ID)) return;
+        if (world == null || regions.isEmpty()) return;
+        try {
+            PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer(16 + regions.size() * 8));
+            buf.writeByte(Protocol.PKT_WORLDMAP_REQ);
+            buf.writeString(clamp(world, 64));
+            int n = Math.min(256, regions.size());
+            buf.writeVarInt(n);
+            for (int i = 0; i < n; i++) {
+                buf.writeInt(regions.get(i).rx());
+                buf.writeInt(regions.get(i).rz());
+            }
+            sendBuf(buf);
+        } catch (Throwable t) {
+            AncientsMod.LOGGER.debug("send world map request failed", t);
+        }
+    }
+
     public static void sendMeleeHold(boolean held) {
         if (!ServerAllowlist.isAllowed()) return;
         if (!ClientPlayNetworking.canSend(RawPayload.ID)) return;

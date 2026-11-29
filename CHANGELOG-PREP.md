@@ -10,9 +10,13 @@
 
 ## HUDs
 
+- New **Minimap**: a painted Christmas map of the world around you, preloaded by the server so there is nothing to explore. It shows mines, warps, NPCs, live events, your gang anywhere in the world and players near you. Underground and in Calcite Caverns it shows a slice at your height. Turn it on or off with **M** and move or resize it in the HUD editor.
+
 ## Rendering & Visuals
 
 ## UI & Screens
+
+- New **World Map** on **J**: drag to move, scroll to zoom, click anywhere (or on a mine, warp or NPC) to set a waypoint, right click to clear it. Your waypoint shows as a gold beam in the world and an arrow with the distance on the minimap.
 
 - The **Hunter tree** screen only draws what is on screen, so a big tree no longer lags when you pan or zoom.
 - New **Hunter tree** icons: notables show what they do (a flame for Ignite, a blood drop for Bleed, a shield for Armour and so on), and damage over time nodes get their own icon.

@@ -370,22 +370,22 @@ public final class ExpeditionMinimapHud extends HudElement {
     }
 
     /** A small premultiplied RGBA canvas with anti-aliased discs, rings and polygons. */
-    static final class Raster {
-        final int n;
+    public static final class Raster {
+        public final int n;
         final float[] r, g, b, a;
 
-        Raster(int n) {
+        public Raster(int n) {
             this.n = n;
             r = new float[n * n]; g = new float[n * n]; b = new float[n * n]; a = new float[n * n];
         }
 
-        void clear() {
+        public void clear() {
             java.util.Arrays.fill(r, 0); java.util.Arrays.fill(g, 0);
             java.util.Arrays.fill(b, 0); java.util.Arrays.fill(a, 0);
         }
 
         /** Straight ARGB {@code color} over pixel {@code i} at coverage {@code cov}. */
-        void blend(int i, int color, float cov) {
+        public void blend(int i, int color, float cov) {
             float sa = ((color >>> 24) / 255f) * cov;
             if (sa <= 0) return;
             float k = 1 - sa;
@@ -396,7 +396,7 @@ public final class ExpeditionMinimapHud extends HudElement {
         }
 
         /** Premultiplied ARGB over pixel {@code i}, scaled by {@code f}. */
-        void blendPremul(int i, int color, float f) {
+        public void blendPremul(int i, int color, float f) {
             float sa = (color >>> 24) / 255f * f;
             if (sa <= 0) return;
             float k = 1 - sa;
@@ -406,12 +406,12 @@ public final class ExpeditionMinimapHud extends HudElement {
             a[i] = sa + a[i] * k;
         }
 
-        void darken(int i, float f) {
+        public void darken(int i, float f) {
             float k = 1 - f;
             r[i] *= k; g[i] *= k; b[i] *= k;
         }
 
-        void disc(float cx, float cy, float rad, int color, float alpha) {
+        public void disc(float cx, float cy, float rad, int color, float alpha) {
             int x0 = Math.max(0, (int) (cx - rad - 1)), x1 = Math.min(n - 1, (int) (cx + rad + 1));
             int y0 = Math.max(0, (int) (cy - rad - 1)), y1 = Math.min(n - 1, (int) (cy + rad + 1));
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
@@ -421,7 +421,7 @@ public final class ExpeditionMinimapHud extends HudElement {
             }
         }
 
-        void ring(float cx, float cy, float rad, float width, int color, float alpha) {
+        public void ring(float cx, float cy, float rad, float width, int color, float alpha) {
             float out = rad + width / 2 + 1;
             int x0 = Math.max(0, (int) (cx - out)), x1 = Math.min(n - 1, (int) (cx + out));
             int y0 = Math.max(0, (int) (cy - out)), y1 = Math.min(n - 1, (int) (cy + out));
@@ -436,7 +436,7 @@ public final class ExpeditionMinimapHud extends HudElement {
          * The union of convex polygons (points in GUI px around (cx, cy), scaled by {@code k}),
          * grown by {@code grow} GUI px, 4x4 supersampled.
          */
-        void polys(float cx, float cy, float k, float[][][] shapes, float grow, int color, float alpha) {
+        public void polys(float cx, float cy, float k, float[][][] shapes, float grow, int color, float alpha) {
             float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
             for (float[][] sh : shapes) for (float[] p : sh) {
                 minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
@@ -474,7 +474,7 @@ public final class ExpeditionMinimapHud extends HudElement {
         }
 
         /** Keeps only the circle of radius {@code rad}, anti-aliased. */
-        void mask(float cx, float cy, float rad) {
+        public void mask(float cx, float cy, float rad) {
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
                 float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
                 float cov = clamp(rad + 0.5f - (float) Math.sqrt(dx * dx + dy * dy));
@@ -485,7 +485,7 @@ public final class ExpeditionMinimapHud extends HudElement {
         }
 
         /** Straight (non-premultiplied) ARGB of pixel {@code i}, for NativeImage. */
-        int argb(int i) {
+        public int argb(int i) {
             float al = a[i];
             if (al <= 0.002f) return 0;
             int A = Math.round(Math.min(1, al) * 255);

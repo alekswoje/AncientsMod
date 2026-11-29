@@ -92,6 +92,10 @@ public final class AncientsModClient implements ClientModInitializer {
         HudRegistry.register(OutpostHud.INSTANCE);
         HudRegistry.register(com.aleks.ancientsmod.client.hud.MiningCompHud.INSTANCE);
         HudRegistry.register(com.aleks.ancientsmod.client.hud.ExpeditionMinimapHud.INSTANCE);
+        HudRegistry.register(com.aleks.ancientsmod.client.map.WorldMinimapHud.INSTANCE);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> {
+            if (ServerAllowlist.isAllowed() && FeatureToggles.isWorldMinimapEnabled()) com.aleks.ancientsmod.client.map.CaveSlice.tick(c);
+        });
         HudRegistry.register(ArmorDurabilityHud.INSTANCE);
         HudRegistry.register(ClockHud.INSTANCE);
         HudRegistry.register(JewelHud.INSTANCE);
@@ -115,6 +119,8 @@ public final class AncientsModClient implements ClientModInitializer {
             com.aleks.ancientsmod.client.hud.JewelState.clear();
             com.aleks.ancientsmod.client.hud.MiningCompState.clear();
             com.aleks.ancientsmod.client.hud.ExpeditionMapState.clear();
+            com.aleks.ancientsmod.client.map.WorldMapStore.clear();
+            com.aleks.ancientsmod.client.map.CaveSlice.reset();
             com.aleks.ancientsmod.client.hud.JewelLoadoutState.clear();
             // Same reasoning as the jewel-state clear above: which rarity-word
             // vocabulary the last backend spoke says nothing about this one.
@@ -244,6 +250,9 @@ public final class AncientsModClient implements ClientModInitializer {
             com.aleks.ancientsmod.client.hud.JewelState.clear();
             com.aleks.ancientsmod.client.hud.MiningCompState.clear();
             com.aleks.ancientsmod.client.hud.ExpeditionMapState.clear();
+            com.aleks.ancientsmod.client.map.WorldMapStore.clear();
+            com.aleks.ancientsmod.client.map.CaveSlice.reset();
+            com.aleks.ancientsmod.client.map.WorldMinimapHud.INSTANCE.release();
             com.aleks.ancientsmod.client.hud.JewelLoadoutState.clear();
             com.aleks.ancientsmod.client.loot.ServerVocabulary.reset();
             com.aleks.ancientsmod.client.cellterm.CellTermClient.reset();

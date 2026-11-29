@@ -91,6 +91,9 @@ public final class FeatureToggles {
     /** Show the Expedition minimap (whole-map overlay with packs and the boss) while inside an Expedition. On by default. */
     private static volatile boolean expeditionMinimap = true;
 
+    /** Show the bundled world minimap. On by default. */
+    private static volatile boolean worldMinimap = true;
+
     /** Show the jewel sockets as extra hotbar-style slots. On by default — it mirrors real gear state. */
     private static volatile boolean jewelHud = true;
 
@@ -249,6 +252,7 @@ public final class FeatureToggles {
             armorDurabilityHud = parseBool(props.getProperty("armorDurabilityHud"), armorDurabilityHud);
             clockHud = parseBool(props.getProperty("clockHud"), clockHud);
             expeditionMinimap = parseBool(props.getProperty("expeditionMinimap"), expeditionMinimap);
+            worldMinimap = parseBool(props.getProperty("worldMinimap"), worldMinimap);
             jewelHud = parseBool(props.getProperty("jewelHud"), jewelHud);
             jewelSockets = parseBool(props.getProperty("jewelSockets"), jewelSockets);
             saturationOverlay = parseBool(props.getProperty("saturationOverlay"), saturationOverlay);
@@ -309,6 +313,7 @@ public final class FeatureToggles {
         props.setProperty("armorDurabilityHud", Boolean.toString(armorDurabilityHud));
         props.setProperty("clockHud", Boolean.toString(clockHud));
         props.setProperty("expeditionMinimap", Boolean.toString(expeditionMinimap));
+        props.setProperty("worldMinimap", Boolean.toString(worldMinimap));
         props.setProperty("jewelHud", Boolean.toString(jewelHud));
         props.setProperty("jewelSockets", Boolean.toString(jewelSockets));
         props.setProperty("saturationOverlay", Boolean.toString(saturationOverlay));
@@ -520,6 +525,14 @@ public final class FeatureToggles {
     public static void setClockHud(boolean value) {
         if (clockHud == value) return;
         clockHud = value;
+        save();
+    }
+
+    public static boolean isWorldMinimapEnabled() { return worldMinimap; }
+
+    public static void setWorldMinimap(boolean value) {
+        if (worldMinimap == value) return;
+        worldMinimap = value;
         save();
     }
 
