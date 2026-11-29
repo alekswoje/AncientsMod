@@ -200,8 +200,7 @@ public final class WorldMapStore {
     /** NPC names can carry a subtitle on a second line; the map tag shows only the name. */
     static String firstLine(String s) {
         if (s == null) return "";
-        int nl = s.indexOf('
-');
+        int nl = s.indexOf(10);
         return (nl >= 0 ? s.substring(0, nl) : s).trim();
     }
 
