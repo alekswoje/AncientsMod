@@ -116,16 +116,10 @@ public final class KeyBinds {
             }
             while (TOGGLE_EXPEDITION_MAP.wasPressed()) {
                 if (!ServerAllowlist.isAllowed() || client.player == null) continue;
-                // M shows or hides whichever minimap is up: the Expedition map in a run, the world map elsewhere
-                if (com.aleks.ancientsmod.client.hud.ExpeditionMapState.layout() != null) {
-                    boolean on = !FeatureToggles.isExpeditionMinimapEnabled();
-                    FeatureToggles.setExpeditionMinimap(on);
-                    client.player.sendMessage(net.minecraft.text.Text.literal("Expedition map " + (on ? "shown" : "hidden")), true);
-                } else {
-                    boolean on = !FeatureToggles.isWorldMinimapEnabled();
-                    FeatureToggles.setWorldMinimap(on);
-                    client.player.sendMessage(net.minecraft.text.Text.literal("Minimap " + (on ? "shown" : "hidden")), true);
-                }
+                // one minimap: the world map, or the Expedition map while in a run
+                boolean on = !FeatureToggles.isWorldMinimapEnabled();
+                FeatureToggles.setWorldMinimap(on);
+                client.player.sendMessage(net.minecraft.text.Text.literal("Minimap " + (on ? "shown" : "hidden")), true);
             }
             while (OPEN_WORLD_MAP.wasPressed()) {
                 if (client.currentScreen == null && ServerAllowlist.isAllowed() && client.player != null) {

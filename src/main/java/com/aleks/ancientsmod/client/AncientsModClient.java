@@ -91,7 +91,7 @@ public final class AncientsModClient implements ClientModInitializer {
         HudRegistry.register(StatsHud.INSTANCE);
         HudRegistry.register(OutpostHud.INSTANCE);
         HudRegistry.register(com.aleks.ancientsmod.client.hud.MiningCompHud.INSTANCE);
-        HudRegistry.register(com.aleks.ancientsmod.client.hud.ExpeditionMinimapHud.INSTANCE);
+        // The Expedition map is drawn by the world minimap's HUD entry while in a run: one minimap, one setting.
         HudRegistry.register(com.aleks.ancientsmod.client.map.WorldMinimapHud.INSTANCE);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> {
             if (ServerAllowlist.isAllowed() && FeatureToggles.isWorldMinimapEnabled()) com.aleks.ancientsmod.client.map.CaveSlice.tick(c);

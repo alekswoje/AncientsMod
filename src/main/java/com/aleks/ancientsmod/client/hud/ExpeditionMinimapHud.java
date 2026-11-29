@@ -36,7 +36,7 @@ public final class ExpeditionMinimapHud extends HudElement {
     public static final String KEY_SIZE = "size";
     /** 100 = {@link #BASE_BLOCKS_PER_PX} blocks per GUI pixel; higher is closer. */
     public static final String KEY_ZOOM = "zoom";
-    private static final int DEFAULT_SIZE = 130;
+    private static final int DEFAULT_SIZE = 120;
     private static final float BASE_BLOCKS_PER_PX = 2.25f;
     /** Texture side cap in real pixels (a 240 px HUD at GUI scale 4 would otherwise be 960). */
     private static final int MAX_RES = 384;
@@ -62,12 +62,15 @@ public final class ExpeditionMinimapHud extends HudElement {
     private Object lastMarkers, lastLayout;
     private int lastSettings;
 
+    /** One minimap: size, zoom, opacity, place and scale all come from the world minimap's HUD entry. */
+    private static final String SHARED = "world_minimap";
+
     private ExpeditionMinimapHud() {}
 
     @Override public String id() { return "expedition_map"; }
     @Override public String displayName() { return "Expedition Map"; }
     @Override public boolean isVisible() {
-        return FeatureToggles.isExpeditionMinimapEnabled() && ExpeditionMapState.layout() != null;
+        return FeatureToggles.isWorldMinimapEnabled() && ExpeditionMapState.layout() != null;
     }
     @Override public String editorPlaceholder() { return "Expedition Map"; }
     @Override public int width() { return size(); }
@@ -75,18 +78,18 @@ public final class ExpeditionMinimapHud extends HudElement {
     @Override public int defaultX(int screenWidth) { return screenWidth - size() - 5; }
     @Override public int defaultY(int screenHeight) { return 5; }
 
-    public int size() { return Math.max(60, Math.min(240, HudSettings.getInt(id(), KEY_SIZE, DEFAULT_SIZE))); }
+    public int size() { return Math.max(60, Math.min(240, HudSettings.getInt(SHARED, KEY_SIZE, DEFAULT_SIZE))); }
 
     /** World blocks per GUI pixel at HUD scale 1. */
     public float blocksPerPx() {
-        int pct = Math.max(25, Math.min(400, HudSettings.getInt(id(), KEY_ZOOM, 100)));
+        int pct = Math.max(25, Math.min(400, HudSettings.getInt(SHARED, KEY_ZOOM, 100)));
         return BASE_BLOCKS_PER_PX * 100f / pct;
     }
 
     @Override public Screen openSettings(Screen parent) {
         return new WidgetSettingsScreen(parent, this) {
             @Override protected void addRows() {
-                addToggle("Show this HUD", FeatureToggles::isExpeditionMinimapEnabled, FeatureToggles::setExpeditionMinimap);
+                addToggle("Show this HUD", FeatureToggles::isWorldMinimapEnabled, FeatureToggles::setWorldMinimap);
                 addSlider("Size (px)", 60, 240, ExpeditionMinimapHud.this::size,
                         v -> HudSettings.setInt(id(), KEY_SIZE, v));
                 addSlider("Zoom %", 25, 400, () -> HudSettings.getInt(id(), KEY_ZOOM, 100),
@@ -116,7 +119,8 @@ public final class ExpeditionMinimapHud extends HudElement {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
         int s = size();
-        float pxPerGui = (float) mc.getWindow().getScaleFactor() * HudPositions.getScale(this);
+        float pxPerGui = (float) mc.getWindow().getScaleFactor()
+                * HudPositions.getScale(com.aleks.ancientsmod.client.map.WorldMinimapHud.INSTANCE);
         int res = Math.max(32, Math.min(MAX_RES, Math.round(s * Math.max(1f, pxPerGui))));
         float k = res / (float) s;
 
@@ -130,7 +134,7 @@ public final class ExpeditionMinimapHud extends HudElement {
             pz = pos.z;
             yaw = player.getYaw(tickDelta);
         }
-        int settings = s * 31 + HudSettings.getInt(id(), KEY_ZOOM, 100) * 7 + HudStyle.bgOpacity(id());
+        int settings = s * 31 + HudSettings.getInt(SHARED, KEY_ZOOM, 100) * 7 + HudStyle.bgOpacity(SHARED);
         if (!ensureTexture(mc, res)) return;
         boolean moved = Double.isNaN(lastX) || Math.abs(px - lastX) > 0.01 || Math.abs(pz - lastZ) > 0.01
                 || Math.abs(yaw - lastYaw) > 0.05;
@@ -190,7 +194,7 @@ public final class ExpeditionMinimapHud extends HudElement {
         float zoom = blocksPerPx() / k;   // blocks per real px
         double theta = Math.toRadians(180.0 - yaw);
         float cos = (float) Math.cos(theta), sin = (float) Math.sin(theta);
-        float bgAlpha = 0.55f + 0.4f * HudStyle.bgOpacity(id()) / 100f;
+        float bgAlpha = 0.55f + 0.4f * HudStyle.bgOpacity(SHARED) / 100f;
 
         // Background, the map (bilinear), vignette.
         for (int j = 0; j < n; j++) {

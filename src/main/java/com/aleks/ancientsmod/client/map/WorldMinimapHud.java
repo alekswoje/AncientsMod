@@ -67,10 +67,10 @@ public final class WorldMinimapHud extends HudElement {
 
     @Override public String id() { return "world_minimap"; }
     @Override public String displayName() { return "Minimap"; }
+
     @Override public boolean isVisible() {
         if (!FeatureToggles.isWorldMinimapEnabled()) return false;
-        if (ExpeditionMapState.layout() != null) return false;
-        return WorldMapStore.world() != null;
+        return ExpeditionMapState.layout() != null || WorldMapStore.world() != null;
     }
     @Override public String editorPlaceholder() { return "Minimap"; }
     @Override public int width() { return size(); }
@@ -117,6 +117,11 @@ public final class WorldMinimapHud extends HudElement {
     @Override public void render(DrawContext ctx, TextRenderer fr, float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
+        if (ExpeditionMapState.layout() != null) {
+            // in a run the same HUD slot shows the Expedition map (same size, zoom and place)
+            com.aleks.ancientsmod.client.hud.ExpeditionMinimapHud.INSTANCE.render(ctx, fr, tickDelta);
+            return;
+        }
         WorldMapStore.pump();
         int s = size();
         float pxPerGui = (float) mc.getWindow().getScaleFactor() * HudPositions.getScale(this);
