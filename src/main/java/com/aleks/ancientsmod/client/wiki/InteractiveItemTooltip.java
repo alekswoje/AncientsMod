@@ -276,7 +276,7 @@ public final class InteractiveItemTooltip {
 
         int tx = x + pad;
         int ty = y + pad;
-        ctx.drawText(tr, title, tx, ty, GlassTheme.ACCENT, true);
+        ctx.drawText(tr, title, tx, ty, GlassTheme.title(), true);
         GlassRender.rule(ctx, tx, x + panelW - pad, ty + LINE_H + 1);
 
         int by = ty + titleBlock;

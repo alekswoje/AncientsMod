@@ -74,9 +74,9 @@ public final class JewelHud extends HudElement {
     private static final int LOCK_COLOR     = HudStyle.TIME_COLOR;
     private static final int CAPTION_COLOR  = HudStyle.TIME_COLOR;
     private static final int STAT_COLOR     = GlassTheme.OK;
-    /** Warm charcoal behind a locked cell and inside the keyhole. */
-    private static final int LOCK_SHADE     = 0x991E140F;
-    private static final int KEYHOLE        = 0xFF1E140F;
+    /** Night pine behind a locked cell and inside the keyhole. */
+    private static final int LOCK_SHADE     = GlassTheme.withAlpha(GlassTheme.PINE_DEEP, 0x99);
+    private static final int KEYHOLE        = GlassTheme.PINE_DEEP;
 
     private JewelHud() {}
 

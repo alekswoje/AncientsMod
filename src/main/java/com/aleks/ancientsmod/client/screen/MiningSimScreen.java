@@ -410,7 +410,7 @@ public final class MiningSimScreen extends Screen {
         int left = px + PADDING;
         int innerW = PANEL_W - 2 * PADDING;
         ctx.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(title, innerW)),
-                left, oy + PADDING, GlassTheme.ACCENT, true);
+                left, oy + PADDING, GlassTheme.title(), true);
         ctx.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(headline(snap), innerW)),
                 left, oy + PADDING + 12, GlassTheme.textMuted(), false);
         if (snap != null) renderTotals(ctx, snap, left, oy + PADDING + 26, innerW);
@@ -751,7 +751,7 @@ public final class MiningSimScreen extends Screen {
             if (mouseY >= y && mouseY < y + ROW_H && mouseX >= px && mouseX < px + PANEL_W) {
                 GlassRender.row(ctx, px + 6, y, px + PANEL_W - 6, y + ROW_H, true);
             }
-            int nameColor = picked ? GlassTheme.ACCENT : GlassTheme.text();
+            int nameColor = picked ? GlassTheme.accentText() : GlassTheme.text();
             ctx.drawText(textRenderer, Text.literal((picked ? "> " : "  ") + s.label()
                             + "  (" + formatDuration(f.elapsedMs()) + ")"),
                     left, y + 2, nameColor, false);

@@ -326,7 +326,7 @@ public final class BugReportScreen extends Screen {
         int tx = px1 + PAD;
         int ty = py1 + 10;
         String title = "Bug Report";
-        ctx.drawText(this.textRenderer, Text.literal(title), tx, ty, GlassTheme.ACCENT, true);
+        ctx.drawText(this.textRenderer, Text.literal(title), tx, ty, GlassTheme.title(), true);
 
         int rightEdge = px2 - PAD;
         String reportId = BugReportClient.currentReportId();
@@ -501,7 +501,7 @@ public final class BugReportScreen extends Screen {
         switch (line.kind) {
             case AI -> {
                 name = "Hermes:";
-                nameColor = GlassTheme.ACCENT;
+                nameColor = GlassTheme.accentText();
                 bodyColor = GlassTheme.textDim();
             }
             case PLAYER -> {

@@ -12,6 +12,8 @@
 
 ## Rendering & Visuals
 
+- The mod's screens, settings and HUDs are dressed for **Christmas**: pine green panels with gold trim, crimson buttons and switches, snow on the top edge of every panel, and light snowfall behind menus.
+
 ## UI & Screens
 
 - The **Hunter tree** screen only draws what is on screen, so a big tree no longer lags when you pan or zoom.

@@ -20,7 +20,7 @@ import java.util.function.BooleanSupplier;
 /**
  * In-game suggestion screen. Single-column compact dialog on one flat glass panel:
  * <ol>
- *   <li>Header: ember title over a bronze rule</li>
+ *   <li>Header: title over a bronze rule</li>
  *   <li>Mod / Server category picker (two segments, the chosen one ember-tinted)</li>
  *   <li>Description text field, with any server error in Cinder below it</li>
  *   <li>Footer: status hint on the left, Cancel then Submit on the right</li>
@@ -124,9 +124,9 @@ public final class SuggestScreen extends Screen {
         // render ON TOP of it instead of being dimmed by it.
         GlassRender.panel(ctx, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT);
 
-        // Header: ember title over a bronze rule.
+        // Header: title over a bronze rule.
         ctx.drawText(this.textRenderer, Text.literal("Suggest a change"),
-                panelX + PAD, panelY + 9, GlassTheme.ACCENT, true);
+                panelX + PAD, panelY + 9, GlassTheme.title(), true);
         GlassRender.rule(ctx, panelX + 1, panelX + PANEL_WIDTH - 1, panelY + HEADER_H);
 
         // Field labels.

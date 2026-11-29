@@ -298,11 +298,11 @@ public abstract class WidgetSettingsScreen extends Screen {
     }
 
     private void renderSidebar(DrawContext ctx, int mouseX, int mouseY) {
-        ctx.fill(px + 1, py + 1, px + SIDEBAR_W, py + ph - 1, GlassTheme.isLight() ? 0x1A24130A : 0x33000000);
+        ctx.fill(px + 1, py + 1, px + SIDEBAR_W, py + ph - 1, GlassTheme.sidebar());
         GlassRender.vrule(ctx, px + SIDEBAR_W, py + 1, py + ph - 1);
 
         String brand = this.textRenderer.trimToWidth(this.title.getString(), SIDEBAR_W - 18);
-        ctx.drawText(this.textRenderer, Text.literal(brand), px + 9, py + 10, GlassTheme.ACCENT, true);
+        ctx.drawText(this.textRenderer, Text.literal(brand), px + 9, py + 10, GlassTheme.title(), true);
 
         boolean searching = searching();
         int y = py + 48;
@@ -347,7 +347,7 @@ public abstract class WidgetSettingsScreen extends Screen {
             GlassRender.rule(ctx, paneX, paneX + paneW, py + 22);
         } else {
             ctx.drawText(this.textRenderer, Text.literal(this.textRenderer.trimToWidth(heading, paneW)), hx, hy,
-                    GlassTheme.ACCENT, true);
+                    GlassTheme.title(), true);
             if (subtitle != null) {
                 ctx.drawText(this.textRenderer, Text.literal(this.textRenderer.trimToWidth(subtitle.getString(), paneW)),
                         hx, hy + 12, GlassTheme.textMuted(), false);

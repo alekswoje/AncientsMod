@@ -319,7 +319,7 @@ public final class MufflerScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
 
         // Title with the muted counts as meta beside it, bronze rule under the header.
-        ctx.drawText(this.textRenderer, this.title, left, TITLE_Y, GlassTheme.ACCENT, true);
+        ctx.drawText(this.textRenderer, this.title, left, TITLE_Y, GlassTheme.title(), true);
         String meta = "Muted: " + MufflerSettings.mutedSoundCount() + " sounds, "
                 + MufflerSettings.mutedParticleCount() + " particles";
         int metaX = left + this.textRenderer.getWidth(this.title) + 8;

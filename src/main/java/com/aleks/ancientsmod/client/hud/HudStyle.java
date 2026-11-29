@@ -28,17 +28,11 @@ public final class HudStyle {
     public static final int DEFAULT_OPACITY = 90; // percent of base alpha
 
     // ── Chrome colors ────────────────────────────────────────────────────────
-    /** Base alpha is preserved at 100% opacity; the per-widget opacity setting scales it down. */
-    public static final int BG_TOP_BASE = 0xA61E140F;
-    public static final int BG_BOT_BASE = 0xA61E140F;
-    public static final int BORDER       = 0x40C98A4B;
-    public static final int BORDER_INNER = 0x00FFFFFF;
-    public static final int HEADER_BG    = 0x00000000;
-    public static final int HEADER_RULE  = 0x33C98A4B;
-    /** Ember header label. */
-    public static final int HEADER_TEXT  = GlassTheme.ACCENT;
-    /** Ash for timers and secondary values. */
-    public static final int TIME_COLOR   = 0xFFA8998A;
+    // The panel, rim, header band and header text come from GlassTheme at draw time (they
+    // follow dark/light mode and the season). TIME_COLOR is fixed because a few callers draw it
+    // straight over the world or the hotbar.
+    /** Muted secondary text for timers and secondary values. */
+    public static final int TIME_COLOR   = GlassTheme.LICHEN;
 
     // ── Layout constants (normal / compact) ──────────────────────────────────
     private static final int PADDING_X_NORMAL  = 6;
@@ -119,21 +113,22 @@ public final class HudStyle {
             GlassRender.roundedBorder(ctx, 0, 0, w, h, r, GlassTheme.scaleAlpha(GlassTheme.rim(), op));
         }
 
+        int contentY;
         if (!isHeaderHidden(widgetId)) {
             int hh = headerH(widgetId);
+            // Crimson band behind the header, gold rule under it, title on top.
+            ctx.fill(1, 1, w - 1, hh, GlassTheme.scaleAlpha(GlassTheme.headerWash(), op));
             ctx.fill(1, hh, w - 1, hh + 1, GlassTheme.scaleAlpha(GlassTheme.rule(), op));
             ctx.drawText(fr, Text.literal(headerLabel), padX(widgetId),
-                    (hh - fr.fontHeight) / 2 + 1, HEADER_TEXT, true);
-            return hh + padY(widgetId);
+                    (hh - fr.fontHeight) / 2 + 1, GlassTheme.title(), true);
+            contentY = hh + padY(widgetId);
+        } else {
+            // No header: content starts at the top with regular vertical padding.
+            contentY = padY(widgetId);
         }
-        // No header: content starts at the top with regular vertical padding.
-        return padY(widgetId);
-    }
-
-    private static void drawBorder(DrawContext ctx, int x, int y, int x2, int y2, int color) {
-        ctx.fill(x, y, x2, y + 1, color);
-        ctx.fill(x, y2 - 1, x2, y2, color);
-        ctx.fill(x, y, x + 1, y2, color);
-        ctx.fill(x2 - 1, y, x2, y2, color);
+        // Static snow on the top edge (a few fills, nothing animated on the always-on HUDs).
+        // Compact mode puts text one pixel under the edge, so it skips the drips there.
+        GlassRender.snowCap(ctx, 0, 0, w, op, !isCompact(widgetId));
+        return contentY;
     }
 }

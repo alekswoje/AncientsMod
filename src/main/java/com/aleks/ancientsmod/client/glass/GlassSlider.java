@@ -65,6 +65,6 @@ public class GlassSlider extends SliderWidget {
         int ty = y1 + getHeight() / 2;
         GlassRender.sliderTrack(ctx, tx1, ty - 1, tx2, ty + 1, (float) this.value);
         int kx = tx1 + (int) Math.round(this.value * (tx2 - tx1));
-        GlassRender.roundedRect(ctx, kx - 2, ty - 4, kx + 3, ty + 5, 1, 0xFFFFF4E2);
+        GlassRender.roundedRect(ctx, kx - 2, ty - 4, kx + 3, ty + 5, 1, GlassTheme.knobOn());
     }
 }

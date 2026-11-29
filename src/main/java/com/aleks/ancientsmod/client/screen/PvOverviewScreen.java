@@ -526,11 +526,11 @@ public final class PvOverviewScreen extends Screen {
 
         GlassRender.panel(ctx, panelX, panelY, panelW, panelH);
 
-        // Header: ember title, muted meta, bronze rule underneath.
+        // Header: title, muted meta, bronze rule underneath.
         int pad = PANEL_PADDING;
         int ty = panelY + 9;
         String title = "Personal Vaults";
-        ctx.drawText(this.textRenderer, Text.literal(title), panelX + pad, ty, GlassTheme.ACCENT, true);
+        ctx.drawText(this.textRenderer, Text.literal(title), panelX + pad, ty, GlassTheme.title(), true);
         int unlocked = 0;
         if (bundle != null) {
             for (PvBundlePayload.Vault v : bundle.vaults) if (v.isAccessible()) unlocked++;
