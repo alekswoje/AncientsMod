@@ -67,6 +67,11 @@ public final class GlassTheme {
     public static final boolean SNOW_CAPS = true;
     /** Draw light snowfall behind full-screen menus (never on the always-on HUDs). */
     public static final boolean SNOWFALL  = true;
+    /**
+     * Strength of the snow on HUD panels, 0..100 percent; 0 leaves the HUDs without snow. Kept
+     * low or off because HUDs stay in view the whole time you play.
+     */
+    public static final int HUD_SNOW_PCT = 0;
 
     // ── Role tokens (what the screens use) ───────────────────────────────────
     /** Primary brand color: selected items, switches on, primary buttons, checkboxes. */
@@ -151,12 +156,11 @@ public final class GlassTheme {
     public static int accentText() { return isLight() ? WINE : BERRY; }
     /** Screen and panel titles. */
     public static int title()      { return isLight() ? WINE : GOLD_WARM; }
-    /** HUD header titles, drawn on the crimson header band. */
-    public static int hudTitle()   { return GOLD_PALE; }
-    /** Crimson header band on HUDs: gradient top and bottom, and its lit top row. */
-    public static int headerTop()  { return 0xCCB52638; }
-    public static int headerBot()  { return 0xCC7E1424; }
-    public static int headerSheen(){ return 0x59FF8C96; }
+    /** HUD header titles. */
+    public static int hudTitle()   { return isLight() ? WINE : GOLD_WARM; }
+    /** HUD frame: dark outer line and the faint gold line inside it (also the header rule). */
+    public static int hudEdge()    { return isLight() ? 0x66345040 : 0x99040C08; }
+    public static int hudTrim()    { return isLight() ? withAlpha(GOLD_DARK, 0x59) : withAlpha(GOLD, 0x4D); }
     /** Translucent crimson wash for header strips. */
     public static int headerWash() { return withAlpha(ACCENT, isLight() ? 0x2E : 0x4D); }
     /** Darker side column (the settings sidebar) inside a panel. */

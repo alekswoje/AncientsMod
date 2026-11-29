@@ -14,7 +14,7 @@
 
 ## Rendering & Visuals
 
-- The mod's screens, settings and HUDs are dressed for **Christmas**: pine green panels with gold trim, crimson buttons and switches, snow on the top edge of every panel, and light snowfall behind menus.
+- The mod's screens and settings are dressed for **Christmas**: pine green panels with a gold frame, crimson buttons, snowball switches, snow drifts with icicles along the top of each menu, and light snowfall behind menus. HUDs get a quieter pine and gold look so they don't distract while you play.
 
 ## UI & Screens
 

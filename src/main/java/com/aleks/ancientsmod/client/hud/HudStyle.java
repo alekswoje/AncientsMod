@@ -112,18 +112,18 @@ public final class HudStyle {
         int contentY;
         if (!isHeaderHidden(widgetId)) {
             int hh = headerH(widgetId);
-            // Crimson band behind the header, engraved gold rule under it, title on top.
+            // Gold title over an engraved gold rule.
             GlassRender.hudHeader(ctx, 0, 0, w, hh, op);
             ctx.drawText(fr, Text.literal(headerLabel), padX(widgetId),
-                    (hh - fr.fontHeight) / 2 + 1, GlassTheme.hudTitle(), true);
+                    (hh - fr.fontHeight) / 2 + 1, GlassTheme.hudTitle(), !GlassTheme.isLight());
             contentY = hh + padY(widgetId);
         } else {
             // No header: content starts at the top with regular vertical padding.
             contentY = padY(widgetId);
         }
-        // Static snow on the top edge (a few sprite pieces, nothing animated on the HUDs).
-        // A HUD with its border hidden is meant to be minimal, so it gets no snow either.
-        if (border) GlassRender.snowCap(ctx, 0, 0, w, Math.max(op, 60), false);
+        // Optional static snow on the top edge (GlassTheme.HUD_SNOW_PCT). A HUD with its
+        // border hidden is meant to be minimal, so it never gets snow.
+        if (border) GlassRender.hudSnow(ctx, 0, 0, w, op);
         return contentY;
     }
 }

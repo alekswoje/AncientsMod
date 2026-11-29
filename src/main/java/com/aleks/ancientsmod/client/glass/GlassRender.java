@@ -114,15 +114,25 @@ public final class GlassRender {
 
     /**
      * Glass panel for an always-on HUD, alpha-scaled by {@code opacityPct} (0..100): shaded body
-     * and a bevelled gold frame. Panels at least 16px tall get the small snow cap; tags and chips
-     * stay plain.
+     * and a quiet frame. Panels at least 16px tall get the HUD snow when
+     * {@link GlassTheme#HUD_SNOW_PCT} is above 0; tags and chips stay plain.
      */
     public static void hudPanel(DrawContext c, int x, int y, int w, int h, int opacityPct) {
         hudFrame(c, x, y, x + w, y + h, opacityPct, true);
-        if (h >= 16) snowCap(c, x, y, x + w, Math.max(opacityPct, 60), false);
+        if (h >= 16) hudSnow(c, x, y, x + w, opacityPct);
     }
 
-    /** HUD body plus, when {@code border} is set, the two-line HUD frame. */
+    /** The HUD snow cap at {@link GlassTheme#HUD_SNOW_PCT} of the HUD's opacity (none at 0). */
+    public static void hudSnow(DrawContext c, int x1, int y, int x2, int op) {
+        if (GlassTheme.HUD_SNOW_PCT <= 0) return;
+        snowCap(c, x1, y, x2, Math.max(op, 60) * GlassTheme.HUD_SNOW_PCT / 100, false);
+    }
+
+    /**
+     * HUD body plus, when {@code border} is set, a quiet two-line frame: a dark outer line and a
+     * faint gold line inside it. HUDs sit in view the whole time you play, so they stay much
+     * calmer than menu panels: no bevel, no studs, no bright fills.
+     */
     public static void hudFrame(DrawContext c, int x1, int y1, int x2, int y2, int op, boolean border) {
         if (x2 - x1 < 4 || y2 - y1 < 4) {
             roundedRect(c, x1, y1, x2, y2, 1, GlassTheme.scaleAlpha(GlassTheme.hudTop(), op));
@@ -134,23 +144,17 @@ public final class GlassRender {
             roundedBorder(c, x1, y1, x2, y2, 1, GlassTheme.scaleAlpha(GlassTheme.hudBot(), op));
             return;
         }
-        roundedBorder(c, x1, y1, x2, y2, 1, GlassTheme.scaleAlpha(GlassTheme.frameOuter(), op));
-        bevel(c, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                GlassTheme.scaleAlpha(GlassTheme.withAlpha(GlassTheme.frameLight(), 0xD9), op),
-                GlassTheme.scaleAlpha(GlassTheme.withAlpha(GlassTheme.frameDark(), 0xD9), op));
+        roundedBorder(c, x1, y1, x2, y2, 1, GlassTheme.scaleAlpha(GlassTheme.hudEdge(), op));
+        roundedBorder(c, x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0, GlassTheme.scaleAlpha(GlassTheme.hudTrim(), op));
     }
 
     /**
-     * Crimson header band across the top of a HUD panel {@code x1..x2}, from the frame down to
-     * {@code bandBottom}, with a lit top row, a gold rule and a shadow line under it.
+     * HUD header divider: an engraved gold rule under the title at {@code bandBottom}, inset
+     * from both sides of the panel {@code x1..x2}. No fill behind the title.
      */
     public static void hudHeader(DrawContext c, int x1, int y1, int x2, int bandBottom, int op) {
-        c.fillGradient(x1 + 2, y1 + 2, x2 - 2, bandBottom,
-                GlassTheme.scaleAlpha(GlassTheme.headerTop(), op), GlassTheme.scaleAlpha(GlassTheme.headerBot(), op));
-        c.fill(x1 + 2, y1 + 2, x2 - 2, y1 + 3, GlassTheme.scaleAlpha(GlassTheme.headerSheen(), op));
-        c.fill(x1 + 2, bandBottom, x2 - 2, bandBottom + 1,
-                GlassTheme.scaleAlpha(GlassTheme.withAlpha(GlassTheme.frameLight(), 0xB3), op));
-        c.fill(x1 + 2, bandBottom + 1, x2 - 2, bandBottom + 2, GlassTheme.scaleAlpha(0x66000000, op));
+        c.fill(x1 + 4, bandBottom, x2 - 4, bandBottom + 1, GlassTheme.scaleAlpha(GlassTheme.hudTrim(), op));
+        c.fill(x1 + 4, bandBottom + 1, x2 - 4, bandBottom + 2, GlassTheme.scaleAlpha(GlassTheme.ruleShadow(), op));
     }
 
     /** Gold stud with a crimson berry, a five-pixel diamond centered on {@code (cx, cy)}. */
