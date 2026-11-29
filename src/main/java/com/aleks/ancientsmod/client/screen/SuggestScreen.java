@@ -127,7 +127,7 @@ public final class SuggestScreen extends Screen {
         // Header: title over a bronze rule.
         ctx.drawText(this.textRenderer, Text.literal("Suggest a change"),
                 panelX + PAD, panelY + 9, GlassTheme.title(), true);
-        GlassRender.rule(ctx, panelX + 1, panelX + PANEL_WIDTH - 1, panelY + HEADER_H);
+        GlassRender.rule(ctx, panelX + 3, panelX + PANEL_WIDTH - 3, panelY + HEADER_H);
 
         // Field labels.
         ctx.drawText(this.textRenderer, Text.literal("Category"),
@@ -136,7 +136,7 @@ public final class SuggestScreen extends Screen {
                 panelX + PAD, panelY + BODY_LABEL_Y, GlassTheme.textMuted(), false);
 
         // Footer rule.
-        GlassRender.rule(ctx, panelX + 1, panelX + PANEL_WIDTH - 1, panelY + PANEL_HEIGHT - FOOTER_H);
+        GlassRender.rule(ctx, panelX + 3, panelX + PANEL_WIDTH - 3, panelY + PANEL_HEIGHT - FOOTER_H);
     }
 
     @Override

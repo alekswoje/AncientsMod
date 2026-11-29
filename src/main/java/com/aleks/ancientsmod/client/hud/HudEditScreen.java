@@ -195,7 +195,7 @@ public final class HudEditScreen extends Screen {
         int tx = x + 10;
         int maxW = w - 20;
         ctx.drawText(this.textRenderer, this.title, tx, y + 8, GlassTheme.title(), true);
-        GlassRender.rule(ctx, x + 1, x + w - 1, y + 8 + lineH + 1);
+        GlassRender.rule(ctx, x + 2, x + w - 2, y + 8 + lineH + 1);
         int ly = y + 8 + lineH + 6;
         ctx.drawText(this.textRenderer, this.textRenderer.trimToWidth(HINT_MOVE, maxW), tx, ly, GlassTheme.textMuted(), false);
         ly += lineH;

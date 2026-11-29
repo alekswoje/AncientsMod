@@ -105,14 +105,24 @@ public final class GlassTheme {
 
     // ── Per-mode chrome ──────────────────────────────────────────────────────
     // Menu panels sit over a real blurred backdrop, so they stay translucent. HUD panels float
-    // over the live world with no blur, so they are a little more opaque for legibility.
-    // The surface is flat: panelTop == panelBot and gloss is fully transparent, so older call
-    // sites that still draw a gradient or gloss band render as a plain flat panel.
-    public static int panelTop()   { return isLight() ? 0xE8E9F1EC : withAlpha(PINE_DEEP, 0xC4); }
-    public static int panelBot()   { return panelTop(); }
-    public static int hudTop()     { return isLight() ? 0xE0E9F1EC : withAlpha(PINE_DEEP, 0xB0); }
-    public static int hudBot()     { return hudTop(); }
-    /** Panel frame: gold trim. */
+    // over the live world with no blur, so they are a little more opaque for legibility. Both
+    // shade from a lighter top to a darker bottom, inside a three-line frame: a dark outer edge,
+    // a bevelled gold band (lit top and left, deep bottom and right) and a dark inner shadow.
+    public static int panelTop()   { return isLight() ? 0xEAF1F6F2 : 0xD0163829; }
+    public static int panelBot()   { return isLight() ? 0xEADCE8E1 : 0xD00A1C13; }
+    public static int hudTop()     { return isLight() ? 0xE4F1F6F2 : 0xC0143326; }
+    public static int hudBot()     { return isLight() ? 0xE4DCE8E1 : 0xC00A1C13; }
+    /** Frame: the dark line around the outside of a panel. */
+    public static int frameOuter() { return isLight() ? 0x80345040 : 0xE6040C08; }
+    /** Frame: the lit (top and left) side of the gold band. */
+    public static int frameLight() { return isLight() ? 0xFFC9A04A : 0xFFF2CF6E; }
+    /** Frame: the deep (bottom and right) side of the gold band. */
+    public static int frameDark()  { return isLight() ? GOLD_DARK : 0xFFA5781F; }
+    /** Frame: the shadow line just inside the gold band. */
+    public static int frameInner() { return isLight() ? 0x33000000 : 0x8C000000; }
+    /** Faint light line under the top of the frame, so the panel's top edge catches light. */
+    public static int frameSheen() { return isLight() ? 0x40FFFFFF : 0x0FFFFFFF; }
+    /** Panel frame as a single color (one-line borders). */
     public static int rim()        { return isLight() ? withAlpha(GOLD_DARK, 0x99) : withAlpha(GOLD, 0x8C); }
     public static int rimSoft()    { return isLight() ? withAlpha(GOLD_DARK, 0x4D) : withAlpha(GOLD, 0x40); }
     public static int gloss()      { return 0x00FFFFFF; }
@@ -121,35 +131,65 @@ public final class GlassTheme {
     public static int text()       { return isLight() ? 0xFF0E2618 : SNOW; }
     public static int textDim()    { return isLight() ? 0xFF2C4A38 : FROST; }
     public static int textMuted()  { return isLight() ? 0xFF5A7364 : LICHEN; }
-    public static int slot()       { return isLight() ? 0x1F0E2618 : 0x4D000000; }
-    public static int slotRim()    { return isLight() ? withAlpha(GOLD_DARK, 0x40) : withAlpha(GOLD, 0x33); }
+    /** Recessed well (slots, fields, switch tracks): fill, shadowed top row, lit bottom lip. */
+    public static int slot()       { return isLight() ? 0x1A0E2618 : 0x59000000; }
+    public static int slotShadow() { return isLight() ? 0x260E2618 : 0x73000000; }
+    public static int slotLip()    { return isLight() ? 0x40FFFFFF : 0x14FFFFFF; }
+    public static int slotRim()    { return isLight() ? withAlpha(GOLD_DARK, 0x40) : withAlpha(GOLD, 0x40); }
     public static int rowHover()   { return isLight() ? 0x1F0E2618 : 0x1AF5FAFF; }
-    /** Hairline rule between groups (gold, translucent). */
-    public static int rule()       { return isLight() ? withAlpha(GOLD_DARK, 0x59) : withAlpha(GOLD, 0x4D); }
-    /** Fill behind the selected item in a list or sidebar. */
-    public static int selected()   { return withAlpha(ACCENT, isLight() ? 0x40 : 0x59); }
+    /** Engraved rule between groups: a gold line over a shadow line. */
+    public static int rule()       { return isLight() ? withAlpha(GOLD_DARK, 0x80) : withAlpha(GOLD, 0x66); }
+    public static int ruleShadow() { return isLight() ? 0x26FFFFFF : 0x59000000; }
+    /** Fill behind the selected item in a list or sidebar (top of its gradient). */
+    public static int selected()   { return withAlpha(ACCENT, isLight() ? 0x66 : 0x8C); }
+    public static int selectedBot(){ return withAlpha(ACCENT, isLight() ? 0x40 : 0x4D); }
     /** Full-screen tint drawn over the blurred backdrop behind a menu. */
     public static int scrim()      { return isLight() ? 0x33E9F1EC : 0x4D04140C; }
     /** Section headings inside lists. */
     public static int sectionLabel() { return isLight() ? WINE : BERRY; }
     /** Accent-colored text (a highlighted name or pick): crimson tuned to read on the panel. */
     public static int accentText() { return isLight() ? WINE : BERRY; }
-    /** Screen, panel and HUD titles. */
+    /** Screen and panel titles. */
     public static int title()      { return isLight() ? WINE : GOLD_WARM; }
-    /** Translucent crimson wash for header strips (HUD header bands). */
+    /** HUD header titles, drawn on the crimson header band. */
+    public static int hudTitle()   { return GOLD_PALE; }
+    /** Crimson header band on HUDs: gradient top and bottom, and its lit top row. */
+    public static int headerTop()  { return 0xCCB52638; }
+    public static int headerBot()  { return 0xCC7E1424; }
+    public static int headerSheen(){ return 0x59FF8C96; }
+    /** Translucent crimson wash for header strips. */
     public static int headerWash() { return withAlpha(ACCENT, isLight() ? 0x2E : 0x4D); }
     /** Darker side column (the settings sidebar) inside a panel. */
     public static int sidebar()    { return isLight() ? 0x1A0E2618 : 0x40000000; }
+
+    // Crimson fill (primary buttons, switches on, slider fill): outline, gradient, lit top row,
+    // shaded bottom row. "Lit" versions are the hover state.
+    public static int crimsonEdge()    { return 0xFF4A0B14; }
+    public static int crimsonTop()     { return 0xFFDA3547; }
+    public static int crimsonBot()     { return 0xFFA91F31; }
+    public static int crimsonSheen()   { return 0xFFEE6E7C; }
+    public static int crimsonShade()   { return 0xFF7A1422; }
+    public static int crimsonTopLit()  { return 0xFFE8475A; }
+    public static int crimsonBotLit()  { return 0xFFB92A3B; }
+    public static int crimsonSheenLit(){ return 0xFFF58894; }
     /** Primary (accent) button fill on hover. */
-    public static int accentHover(){ return CRIMSON_LIT; }
-    /** Switch track when off. */
-    public static int switchOff()  { return isLight() ? 0x330E2618 : 0x40D9E8DF; }
-    /** Switch knob when on / off, and the slider knob. */
+    public static int accentHover()    { return CRIMSON_LIT; }
+
+    /** Secondary button: gradient fill. */
+    public static int buttonTop()  { return isLight() ? 0xE6FFFFFF : 0xE01D4431; }
+    public static int buttonBot()  { return isLight() ? 0xE6E1EAE4 : 0xE0102A1D; }
+
+    /** Knobs are little snowballs: outline, body, shaded lower-right, glint. */
+    public static int knobEdge()   { return 0xFF1E3242; }
     public static int knobOn()     { return SNOW; }
-    public static int knobOff()    { return isLight() ? 0xFF7A8C80 : 0xFFA9BCB0; }
-    /** Snow cap fill and its shaded underside. */
-    public static int snow()       { return isLight() ? 0xFFFFFFFF : SNOW; }
-    public static int snowShade()  { return isLight() ? 0xFFB7CCDA : ICE; }
+    public static int knobOnShade(){ return ICE; }
+    public static int knobOff()    { return isLight() ? 0xFF97A89D : 0xFFB4C4BA; }
+    public static int knobOffShade(){ return isLight() ? 0xFF7A8C80 : 0xFF8A9C91; }
+    /** Switch track when off (kept for callers that draw a plain track). */
+    public static int switchOff()  { return isLight() ? 0x330E2618 : 0x40D9E8DF; }
+
+    /** Corner studs: a small gold diamond with a crimson berry. */
+    public static int studGlint()  { return 0xFFFFF4C8; }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
     public static int withAlpha(int color, int alpha) {

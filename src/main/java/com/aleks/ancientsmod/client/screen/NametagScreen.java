@@ -286,8 +286,8 @@ public final class NametagScreen extends Screen {
 
         ctx.drawText(this.textRenderer, Text.literal("Rename item"),
                 panelX + MARGIN, panelY + MARGIN, GlassTheme.title(), true);
-        GlassRender.rule(ctx, panelX + 1, panelX + PANEL_WIDTH - 1, panelY + 25);
-        GlassRender.rule(ctx, panelX + 1, panelX + PANEL_WIDTH - 1, panelY + PANEL_HEIGHT - MARGIN - 24);
+        GlassRender.rule(ctx, panelX + 3, panelX + PANEL_WIDTH - 3, panelY + 25);
+        GlassRender.rule(ctx, panelX + 3, panelX + PANEL_WIDTH - 3, panelY + PANEL_HEIGHT - MARGIN - 24);
 
         drawCounter(ctx, panelX, panelY);
         drawPreview(ctx, panelX, panelY);

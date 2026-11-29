@@ -103,32 +103,27 @@ public final class HudStyle {
     public static int drawChrome(DrawContext ctx, TextRenderer fr, String widgetId,
                                  int w, int h, String headerLabel) {
         int op = bgOpacity(widgetId);
-        int r = Math.min(GlassRender.RADIUS, Math.min(w, h) / 2);
+        boolean border = !isBorderHidden(widgetId);
 
-        // Flat glass panel. No real backdrop blur: the always-on HUDs render every frame with
-        // the world live, so the per-frame cost stays at plain fills.
-        GlassRender.roundedRect(ctx, 0, 0, w, h, r, GlassTheme.scaleAlpha(GlassTheme.hudTop(), op));
-
-        if (!isBorderHidden(widgetId)) {
-            GlassRender.roundedBorder(ctx, 0, 0, w, h, r, GlassTheme.scaleAlpha(GlassTheme.rim(), op));
-        }
+        // Shaded glass body and bevelled gold frame. No real backdrop blur: the always-on HUDs
+        // render every frame with the world live, so the per-frame cost stays at plain fills.
+        GlassRender.hudFrame(ctx, 0, 0, w, h, op, border);
 
         int contentY;
         if (!isHeaderHidden(widgetId)) {
             int hh = headerH(widgetId);
-            // Crimson band behind the header, gold rule under it, title on top.
-            ctx.fill(1, 1, w - 1, hh, GlassTheme.scaleAlpha(GlassTheme.headerWash(), op));
-            ctx.fill(1, hh, w - 1, hh + 1, GlassTheme.scaleAlpha(GlassTheme.rule(), op));
+            // Crimson band behind the header, engraved gold rule under it, title on top.
+            GlassRender.hudHeader(ctx, 0, 0, w, hh, op);
             ctx.drawText(fr, Text.literal(headerLabel), padX(widgetId),
-                    (hh - fr.fontHeight) / 2 + 1, GlassTheme.title(), true);
+                    (hh - fr.fontHeight) / 2 + 1, GlassTheme.hudTitle(), true);
             contentY = hh + padY(widgetId);
         } else {
             // No header: content starts at the top with regular vertical padding.
             contentY = padY(widgetId);
         }
-        // Static snow on the top edge (a few fills, nothing animated on the always-on HUDs).
-        // Compact mode puts text one pixel under the edge, so it skips the drips there.
-        GlassRender.snowCap(ctx, 0, 0, w, op, !isCompact(widgetId));
+        // Static snow on the top edge (a few sprite pieces, nothing animated on the HUDs).
+        // A HUD with its border hidden is meant to be minimal, so it gets no snow either.
+        if (border) GlassRender.snowCap(ctx, 0, 0, w, Math.max(op, 60), false);
         return contentY;
     }
 }

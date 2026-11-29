@@ -131,7 +131,7 @@ public final class EnergyCalcScreen extends Screen {
         GlassRender.rule(ctx, px + PADDING, px + pw - PADDING, py + HEADER_H);
 
         // Footer rule; Done is a drawable child on the right.
-        GlassRender.rule(ctx, px + 1, px + pw - 1, py + ph - FOOTER_H);
+        GlassRender.rule(ctx, px + 3, px + pw - 3, py + ph - FOOTER_H);
 
         switch (tab) {
             case YOUR_GEAR -> renderYourGear(ctx);

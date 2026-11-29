@@ -416,7 +416,7 @@ public final class MiningSimScreen extends Screen {
         if (snap != null) renderTotals(ctx, snap, left, oy + PADDING + 26, innerW);
 
         renderTabs(ctx, mouseX, mouseY);
-        GlassRender.rule(ctx, px + 1, px + PANEL_W - 1, panelY() - 3);
+        GlassRender.rule(ctx, px + 3, px + PANEL_W - 3, panelY() - 3);
 
         switch (tab) {
             case SOURCES -> renderSources(ctx, snap, mouseX, mouseY);
@@ -426,7 +426,7 @@ public final class MiningSimScreen extends Screen {
         }
 
         // Footer rule above the action row.
-        GlassRender.rule(ctx, px + 1, px + PANEL_W - 1, panelY() + panelH());
+        GlassRender.rule(ctx, px + 3, px + PANEL_W - 3, panelY() + panelH());
 
         super.render(ctx, mouseX, mouseY, delta);
     }
