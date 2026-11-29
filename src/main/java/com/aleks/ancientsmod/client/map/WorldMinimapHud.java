@@ -40,9 +40,9 @@ public final class WorldMinimapHud extends HudElement {
     public static final String KEY_ROTATE = "rotate";
     public static final String KEY_PLAYERS = "players";
     public static final String KEY_PLACES = "places";
-    private static final int DEFAULT_SIZE = 120;
+    private static final int DEFAULT_SIZE = 150;
     /** Blocks per GUI pixel at zoom 100: far out on the surface, close underground so the slice fills it. */
-    private static final float BASE_BLOCKS_PER_PX = 3.0f;
+    private static final float BASE_BLOCKS_PER_PX = 15.0f;
     private static final float CAVE_BLOCKS_PER_PX = 1.0f;
     public static final String KEY_NAMES = "names";
     private static final int MAX_RES = 384;
@@ -80,7 +80,8 @@ public final class WorldMinimapHud extends HudElement {
     }
     @Override public String editorPlaceholder() { return "Minimap"; }
     @Override public int width() { return size(); }
-    @Override public int height() { return size(); }
+    /** The map plus a line for your coordinates under it. */
+    @Override public int height() { return size() + 11; }
     @Override public int defaultX(int screenWidth) { return screenWidth - size() - 5; }
     @Override public int defaultY(int screenHeight) { return 5; }
 
@@ -178,15 +179,30 @@ public final class WorldMinimapHud extends HudElement {
                 return new float[]{s / 2f + at[0], s / 2f + at[1]};
             }, showPlaces(), showPlayers(), true, s / 2f - 6, s / 2f, s / 2f);
             MapOverlay.draw(ctx, fr, pins, Math.max(7f, Math.min(11f, s / 12f)), showNames() ? 0.5f : 0f,
-                    new float[]{s / 2f, s / 2f, s / 2f - 3});
+                    new float[]{s / 2f, s / 2f, s / 2f - 3}, pxPerGui);
         }
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_TOP, 0, 0, 0f, 0f, s, s, res, res, res, res);
 
-        // North letter on the rim, and the waypoint's distance under the map.
+        // N, E, S, W on the rim (they turn with the map when it turns), coordinates under it.
         double theta = rot ? Math.toRadians(180.0 - yaw) : 0;
         float rN = s / 2f - 5.5f;
-        float nx = s / 2f + (float) Math.sin(theta) * rN, ny = s / 2f - (float) Math.cos(theta) * rN;
-        ctx.drawText(fr, "N", Math.round(nx - fr.getWidth("N") / 2f), Math.round(ny - 3.5f), SNOW, false);
+        String[] dirs = {"N", "E", "S", "W"};
+        for (int d = 0; d < 4; d++) {
+            double a = theta + d * Math.PI / 2;
+            float lx = s / 2f + (float) Math.sin(a) * rN, ly = s / 2f - (float) Math.cos(a) * rN;
+            int col = d == 0 ? SNOW : 0xFFE8DCC4;
+            if (d > 0) {
+                ctx.fill(Math.round(lx) - 4, Math.round(ly) - 5, Math.round(lx) + 4, Math.round(ly) + 4, 0xC0120E0B);
+            }
+            ctx.drawText(fr, dirs[d], Math.round(lx - fr.getWidth(dirs[d]) / 2f), Math.round(ly - 3.5f), col, false);
+        }
+        if (player != null) {
+            String xyz = player.getBlockX() + ", " + player.getBlockY() + ", " + player.getBlockZ();
+            int tw = fr.getWidth(xyz);
+            int tx = (s - tw) / 2;
+            ctx.fill(tx - 3, s + 1, tx + tw + 3, s + 11, 0xA0120E0B);
+            ctx.drawText(fr, xyz, tx, s + 2, 0xFFF2EEE6, false);
+        }
         Waypoints.Waypoint wp = Waypoints.active();
         if (wp != null && player != null) {
             int dist = (int) Math.round(Math.hypot(wp.x() + 0.5 - px, wp.z() + 0.5 - pz));
@@ -257,6 +273,7 @@ public final class WorldMinimapHud extends HudElement {
         float cos = (float) Math.cos(theta), sin = (float) Math.sin(theta);
         float bgAlpha = 0.55f + 0.4f * HudStyle.bgOpacity(id()) / 100f;
         boolean slice = CaveSlice.active();
+        boolean far = zoom >= 2.5f;   // a real pixel covers several blocks: use the averaged picture
 
         for (int j = 0; j < n; j++) {
             for (int i = 0; i < n; i++) {
@@ -269,7 +286,8 @@ public final class WorldMinimapHud extends HudElement {
                 double wz = pz + zoom * (-sin * dx + cos * dy);
                 int bx = (int) Math.floor(wx), bz = (int) Math.floor(wz);
                 int col = slice ? CaveSlice.color(bx, bz) : 0;
-                if (col == 0) col = slice && !WorldMapStore.isRoofed() ? 0 : WorldMapStore.color(bx, bz);
+                if (col == 0 && !(slice && !WorldMapStore.isRoofed()))
+                    col = far ? WorldMapStore.colorFar(bx, bz) : WorldMapStore.color(bx, bz);
                 if (col != 0) r.blend(idx, col, 0.96f);
                 float edge = smooth(0.7f, 1.0f, dist / rad);
                 r.darken(idx, edge * 0.35f);
