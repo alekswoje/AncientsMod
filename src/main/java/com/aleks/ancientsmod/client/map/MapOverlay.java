@@ -27,7 +27,7 @@ import java.util.UUID;
 final class MapOverlay {
     /** One thing to draw at GUI (x, y). {@code priority}: lower draws its name first. */
     record Pin(float x, float y, ItemStack icon, UUID face, String faceName, int starColor, String label,
-               int labelColor, int priority) {}
+               int labelColor, int priority, float size) {}
 
     private static final Map<String, ItemStack> ICONS = new HashMap<>();
 
@@ -57,23 +57,25 @@ final class MapOverlay {
         for (Pin p : pins) {
             if (clip != null) {
                 float dx = p.x() - clip[0], dy = p.y() - clip[1];
-                if (dx * dx + dy * dy > (clip[2] - iconPx / 2) * (clip[2] - iconPx / 2)) continue;
+                float half = iconPx * p.size() / 2;
+                if (dx * dx + dy * dy > (clip[2] - half) * (clip[2] - half)) continue;
             }
             shown.add(p);
         }
         // icons and faces
         for (Pin p : shown) {
             if (p.face() != null || p.faceName() != null) {
-                drawFace(ctx, mc, p, iconPx);
+                drawFace(ctx, mc, p, iconPx * p.size());
             } else if (p.icon() != null) {
-                float s = iconPx / 16f;
+                float px = iconPx * p.size();
+                float s = px / 16f;
                 ctx.getMatrices().pushMatrix();
-                ctx.getMatrices().translate(p.x() - iconPx / 2f, p.y() - iconPx / 2f);
+                ctx.getMatrices().translate(p.x() - px / 2f, p.y() - px / 2f);
                 ctx.getMatrices().scale(s, s);
                 ctx.drawItem(p.icon(), 0, 0);
                 ctx.getMatrices().popMatrix();
             } else {
-                star(ctx, p.x(), p.y(), iconPx, 0xFF000000 | p.starColor());
+                star(ctx, p.x(), p.y(), iconPx * p.size(), 0xFF000000 | p.starColor());
             }
         }
         if (labelScale <= 0) return;
@@ -83,7 +85,7 @@ final class MapOverlay {
         for (Pin p : shown) {
             if (p.label() == null || p.label().isEmpty()) continue;
             float w = fr.getWidth(p.label()) * labelScale, h = fr.fontHeight * labelScale;
-            float x0 = p.x() - w / 2f - 1, y0 = p.y() + iconPx / 2f + 0.5f, x1 = x0 + w + 2, y1 = y0 + h + 1;
+            float x0 = p.x() - w / 2f - 1, y0 = p.y() + iconPx * p.size() / 2f + 0.5f, x1 = x0 + w + 2, y1 = y0 + h + 1;
             if (clip != null) {
                 float dx = Math.max(Math.abs(x0 - clip[0]), Math.abs(x1 - clip[0]));
                 float dy = Math.max(Math.abs(y0 - clip[1]), Math.abs(y1 - clip[1]));

@@ -33,7 +33,8 @@ final class MapPins {
                 boolean mine = p.kind() == Protocol.WORLDMAP_POI_MINE;
                 var fallback = mine ? MapOverlay.MINE : p.kind() == Protocol.WORLDMAP_POI_WARP ? MapOverlay.WARP : MapOverlay.NPC;
                 out.add(new MapOverlay.Pin(at[0], at[1], MapOverlay.icon(p.icon(), fallback), null, null, 0,
-                        p.label(), mine ? MINE : PLACE, mine ? 2 : p.kind() == Protocol.WORLDMAP_POI_NPC ? 3 : 4));
+                        p.label(), mine ? MINE : PLACE, mine ? 2 : p.kind() == Protocol.WORLDMAP_POI_NPC ? 3 : 4,
+                        mine ? 1.0f : 0.6f));
             }
         }
         String world = WorldMapStore.world();
@@ -41,7 +42,7 @@ final class MapPins {
             if (world != null && g.worldName != null && !g.worldName.isEmpty() && !WorldMinimapHud.matchesWorld(g.worldName, world)) continue;
             float[] at = edge(proj.at(g.x, g.z), proj, g.x, g.z, pinEvents, rim, cx, cy);
             if (at == null) continue;
-            out.add(new MapOverlay.Pin(at[0], at[1], null, null, null, g.colorRgb, g.senderName, 0xFF000000 | g.colorRgb, 0));
+            out.add(new MapOverlay.Pin(at[0], at[1], null, null, null, g.colorRgb, g.senderName, 0xFF000000 | g.colorRgb, 0, 0.9f));
         }
         Set<String> gangNames = new HashSet<>();
         for (WorldMapStore.Marker m : WorldMapStore.markers()) {
@@ -49,12 +50,12 @@ final class MapPins {
                 float[] at = edge(proj.at(m.x() + 0.5, m.z() + 0.5), proj, m.x() + 0.5, m.z() + 0.5, pinEvents, rim, cx, cy);
                 if (at == null) continue;
                 var icon = m.icon() == null || m.icon().isEmpty() ? null : MapOverlay.icon(m.icon(), null);
-                out.add(new MapOverlay.Pin(at[0], at[1], icon, null, null, m.rgb(), m.label(), 0xFF000000 | m.rgb(), 0));
+                out.add(new MapOverlay.Pin(at[0], at[1], icon, null, null, m.rgb(), m.label(), 0xFF000000 | m.rgb(), 0, 0.9f));
             } else if (players) {
                 float[] at = edge(proj.at(m.x() + 0.5, m.z() + 0.5), proj, m.x() + 0.5, m.z() + 0.5, pinEvents, rim, cx, cy);
                 if (at == null) continue;
                 gangNames.add(m.label());
-                out.add(new MapOverlay.Pin(at[0], at[1], null, null, m.label(), 0, m.label(), GANG, 1));
+                out.add(new MapOverlay.Pin(at[0], at[1], null, null, m.label(), 0, m.label(), GANG, 1, 0.8f));
             }
         }
         if (players && mc.world != null) {
@@ -64,7 +65,7 @@ final class MapPins {
                 if (gangNames.contains(name)) continue;
                 float[] at = proj.at(p.getX(), p.getZ());
                 if (at == null) continue;
-                out.add(new MapOverlay.Pin(at[0], at[1], null, p.getUuid(), name, 0, name, PLAYER, 5));
+                out.add(new MapOverlay.Pin(at[0], at[1], null, p.getUuid(), name, 0, name, PLAYER, 5, 0.7f));
             }
         }
         return out;

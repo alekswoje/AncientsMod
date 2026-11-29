@@ -47,6 +47,8 @@ public final class WorldMinimapHud extends HudElement {
     public static final String KEY_NAMES = "names";
     private static final int MAX_RES = 384;
     private static final Identifier TEXTURE = Identifier.of("ancientsmod", "dynamic/world_minimap");
+    /** Drawn after the icons: your arrow, the waypoint flag and the frame always sit on top. */
+    private static final Identifier TEXTURE_TOP = Identifier.of("ancientsmod", "dynamic/world_minimap_top");
 
     // Christmas frame
     static final int GOLD = 0xFFE2B048;
@@ -62,6 +64,8 @@ public final class WorldMinimapHud extends HudElement {
     private NativeImageBackedTexture texture;
     private int textureRes;
     private Raster raster;
+    private NativeImageBackedTexture textureTop;
+    private Raster rasterTop;
     private double lastX = Double.NaN, lastZ, lastYaw;
     private int lastRev, lastSettings, lastMarkers;
 
@@ -115,8 +119,13 @@ public final class WorldMinimapHud extends HudElement {
         texture = null;
         textureRes = 0;
         raster = null;
+        textureTop = null;
+        rasterTop = null;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc != null) mc.getTextureManager().destroyTexture(TEXTURE);
+        if (mc != null) {
+            mc.getTextureManager().destroyTexture(TEXTURE);
+            mc.getTextureManager().destroyTexture(TEXTURE_TOP);
+        }
     }
 
     @Override public void render(DrawContext ctx, TextRenderer fr, float tickDelta) {
@@ -171,6 +180,7 @@ public final class WorldMinimapHud extends HudElement {
             MapOverlay.draw(ctx, fr, pins, Math.max(7f, Math.min(11f, s / 12f)), showNames() ? 0.5f : 0f,
                     new float[]{s / 2f, s / 2f, s / 2f - 3});
         }
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_TOP, 0, 0, 0f, 0f, s, s, res, res, res, res);
 
         // North letter on the rim, and the waypoint's distance under the map.
         double theta = rot ? Math.toRadians(180.0 - yaw) : 0;
@@ -211,6 +221,10 @@ public final class WorldMinimapHud extends HudElement {
             mc.getTextureManager().registerTexture(TEXTURE, texture);
             textureRes = res;
             raster = new Raster(res);
+            textureTop = new NativeImageBackedTexture(() -> "ancientsmod world minimap top",
+                    new NativeImage(NativeImage.Format.RGBA, res, res, false));
+            mc.getTextureManager().registerTexture(TEXTURE_TOP, textureTop);
+            rasterTop = new Raster(res);
             return true;
         } catch (Throwable t) {
             texture = null;
@@ -225,6 +239,11 @@ public final class WorldMinimapHud extends HudElement {
         for (int y = 0; y < raster.n; y++)
             for (int x = 0; x < raster.n; x++) image.setColorArgb(x, y, raster.argb(y * raster.n + x));
         texture.upload();
+        NativeImage top = textureTop.getImage();
+        if (top == null) return;
+        for (int y = 0; y < rasterTop.n; y++)
+            for (int x = 0; x < rasterTop.n; x++) top.setColorArgb(x, y, rasterTop.argb(y * rasterTop.n + x));
+        textureTop.upload();
     }
 
     private void paint(MinecraftClient mc, double px, double pz, double yaw, boolean rot, int s, float k) {
@@ -257,6 +276,11 @@ public final class WorldMinimapHud extends HudElement {
             }
         }
 
+        r.mask(c, c, rad);
+
+        // top layer (drawn after the icons): waypoint, you, the frame
+        r = rasterTop;
+        r.clear();
         Waypoints.Waypoint wp = Waypoints.active();
         if (wp != null) {
             float[] at = toLocal(wp.x() + 0.5, wp.z() + 0.5, px, pz, zoom, cos, sin);
