@@ -536,12 +536,11 @@ public final class FeatureToggles {
         save();
     }
 
-    public static boolean isExpeditionMinimapEnabled() { return expeditionMinimap; }
+    /** Merged into the one minimap switch (2026-11-29). */
+    public static boolean isExpeditionMinimapEnabled() { return worldMinimap; }
 
     public static void setExpeditionMinimap(boolean value) {
-        if (expeditionMinimap == value) return;
-        expeditionMinimap = value;
-        save();
+        setWorldMinimap(value);
     }
 
     public static boolean isJewelHudEnabled() { return jewelHud; }

@@ -68,8 +68,6 @@ public final class SettingsScreen extends WidgetSettingsScreen {
                 FeatureToggles::isClockHudEnabled, FeatureToggles::setClockHud);
         addToggle("Minimap",
                 FeatureToggles::isWorldMinimapEnabled, FeatureToggles::setWorldMinimap);
-        addToggle("Expedition minimap",
-                FeatureToggles::isExpeditionMinimapEnabled, FeatureToggles::setExpeditionMinimap);
         addToggle("Saturation on hunger bar",
                 FeatureToggles::isSaturationOverlayEnabled, FeatureToggles::setSaturationOverlay);
         addToggle("Low fire overlay",
