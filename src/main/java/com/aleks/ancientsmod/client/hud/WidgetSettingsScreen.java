@@ -138,7 +138,24 @@ public abstract class WidgetSettingsScreen extends Screen {
                 Text.translatable("gui.done"), this::close).primary();
         addDrawableChild(doneButton);
 
+        if (sidebar) {
+            sidebarFooterH = 0;
+            GlassButton foot = sidebarFooterButton(px + 8, py + ph - 22, SIDEBAR_W - 16, 14);
+            if (foot != null) {
+                addDrawableChild(foot);
+                sidebarFooterH = 22;
+            }
+        }
+
         relayout();
+    }
+
+    /** Height the sidebar keeps free at its bottom for {@link #sidebarFooterButton}. */
+    private int sidebarFooterH;
+
+    /** A button pinned to the bottom of the category sidebar, or null for none. */
+    protected GlassButton sidebarFooterButton(int x, int y, int w, int h) {
+        return null;
     }
 
     // ── Public row-building API ─────────────────────────────────────────────
@@ -306,7 +323,7 @@ public abstract class WidgetSettingsScreen extends Screen {
 
         boolean searching = searching();
         int y = py + 48;
-        int maxY = py + ph - 8;
+        int maxY = py + ph - 8 - sidebarFooterH;
         for (int i = 0; i < sections.size() && y + CAT_H <= maxY; i++) {
             int x1 = px + 5, x2 = px + SIDEBAR_W - 5;
             boolean active = !searching && i == category;
