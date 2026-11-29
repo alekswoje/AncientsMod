@@ -30,18 +30,18 @@ import java.util.Locale;
  * centre on yourself. Underground the live slice around you is laid over the map.
  */
 public final class WorldMapScreen extends Screen {
-    private static final float MIN_BPP = 0.125f, MAX_BPP = 16f;
+    private static final float MIN_BPP = 0.125f, MAX_BPP = 48f;
     private static final int MAX_TEXTURES = 48;
     private static final int FRAME = WorldMinimapHud.GOLD_DARK;
 
     private double camX, camZ;
     /** Blocks per GUI px; remembered between openings. Starts far out. */
-    private static float bpp = 4f;
+    private static float bpp = 12f;
     private double pressX, pressY;
     private boolean dragging;
     private String hoverLabel;
 
-    private record RegionTex(Identifier id, NativeImageBackedTexture tex, long hash) {}
+    private record RegionTex(Identifier id, NativeImageBackedTexture tex, long hash, boolean far) {}
     private final LinkedHashMap<Long, RegionTex> textures = new LinkedHashMap<>(64, 0.75f, true);
     private NativeImageBackedTexture sliceTex;
     private Identifier sliceId;
@@ -83,16 +83,16 @@ public final class WorldMapScreen extends Screen {
         int rx0 = (int) Math.floor(wx0 / 512), rz0 = (int) Math.floor(wz0 / 512);
         int rx1 = (int) Math.floor(wx1 / 512), rz1 = (int) Math.floor(wz1 / 512);
         for (int rz = rz0; rz <= rz1; rz++) for (int rx = rx0; rx <= rx1; rx++) {
-            RegionTex t = texture(mc, rx, rz);
+            RegionTex t = texture(mc, rx, rz, bpp >= 3f);
             if (t == null) continue;
-            drawScaled(ctx, t.id(), rx * 512, rz * 512, 512);
+            drawScaled(ctx, t.id(), rx * 512, rz * 512, 512, t.far() ? 128 : 512);
         }
         // live slice underground
         if (CaveSlice.active() && mc.player != null) {
             updateSlice(mc);
             if (sliceId != null) {
                 int side = CaveSlice.RADIUS * 2 + 1;
-                drawScaled(ctx, sliceId, sliceX - CaveSlice.RADIUS, sliceZ - CaveSlice.RADIUS, side);
+                drawScaled(ctx, sliceId, sliceX - CaveSlice.RADIUS, sliceZ - CaveSlice.RADIUS, side, side);
                 float sx = toScreenX(sliceX - CaveSlice.RADIUS), sy = toScreenY(sliceZ - CaveSlice.RADIUS);
                 float sw = side / bpp;
                 outline(ctx, Math.round(sx), Math.round(sy), Math.round(sx + sw), Math.round(sy + sw), 0x88E2B048);
@@ -105,7 +105,7 @@ public final class WorldMapScreen extends Screen {
             float x = toScreenX(wx), y = toScreenY(wz);
             return x < -20 || y < -20 || x > width + 20 || y > height + 20 ? null : new float[]{x, y};
         }, true, true, false, 0, 0, 0);
-        MapOverlay.draw(ctx, textRenderer, pins, 14f, 0.75f, null);
+        MapOverlay.draw(ctx, textRenderer, pins, 14f, 0.75f, null, (float) mc.getWindow().getScaleFactor());
         for (MapOverlay.Pin p : pins) {
             if (Math.abs(mouseX - p.x()) <= 6 && Math.abs(mouseY - p.y()) <= 6 && p.label() != null) hoverLabel = p.label();
         }
@@ -128,7 +128,11 @@ public final class WorldMapScreen extends Screen {
 
         drawFrame(ctx, mc);
         int bx = (int) Math.floor(toWorldX(mouseX)), bz = (int) Math.floor(toWorldZ(mouseY));
-        String coords = bx + ", " + bz;
+        String coords = "Cursor " + bx + ", " + bz;
+        if (mc.player != null) {
+            String me = "You " + mc.player.getBlockX() + ", " + mc.player.getBlockY() + ", " + mc.player.getBlockZ();
+            ctx.drawText(textRenderer, me, width - textRenderer.getWidth(me) - 10, height - 30, 0xFFF2EEE6, true);
+        }
         ctx.drawText(textRenderer, coords, width - textRenderer.getWidth(coords) - 10, height - 18, 0xFFE8E2D6, true);
         super.render(ctx, mouseX, mouseY, delta);
         if (hoverLabel != null && !hoverLabel.isEmpty()) ctx.drawTooltip(textRenderer, Text.literal(hoverLabel), mouseX, mouseY);
@@ -176,31 +180,35 @@ public final class WorldMapScreen extends Screen {
         return b.toString();
     }
 
-    private void drawScaled(DrawContext ctx, Identifier id, int worldX, int worldZ, int side) {
+    /** Draws a {@code texSide} texture covering {@code side} blocks from (worldX, worldZ). */
+    private void drawScaled(DrawContext ctx, Identifier id, int worldX, int worldZ, int side, int texSide) {
         float sx = toScreenX(worldX), sy = toScreenY(worldZ);
-        float scale = 1f / bpp;
-        if (sx > width || sy > height || sx + side * scale < 0 || sy + side * scale < 0) return;
+        float scale = side / (float) texSide / bpp;
+        if (sx > width || sy > height || sx + texSide * scale < 0 || sy + texSide * scale < 0) return;
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(sx, sy);
         ctx.getMatrices().scale(scale, scale);
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, side, side, side, side, side, side);
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, texSide, texSide, texSide, texSide, texSide, texSide);
         ctx.getMatrices().popMatrix();
     }
 
-    private RegionTex texture(MinecraftClient mc, int rx, int rz) {
-        long key = WorldMapStore.key(rx, rz);
+    private RegionTex texture(MinecraftClient mc, int rx, int rz, boolean far) {
+        long key = WorldMapStore.key(rx, rz) * 2 + (far ? 1 : 0);
         MapRegion region = WorldMapStore.region(rx, rz);
         RegionTex t = textures.get(key);
         if (region == null) return t;
         if (t != null && t.hash() == region.hash) return t;
         if (t != null) destroy(mc, t);
         try {
-            NativeImage img = new NativeImage(NativeImage.Format.RGBA, 512, 512, false);
-            for (int z = 0; z < 512; z++) for (int x = 0; x < 512; x++) img.setColorArgb(x, z, region.painted[z * 512 + x]);
+            int side = far ? 128 : 512;
+            int[] src = far ? region.mip4 : region.painted;
+            NativeImage img = new NativeImage(NativeImage.Format.RGBA, side, side, false);
+            for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) img.setColorArgb(x, z, src[z * side + x]);
             NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "ancientsmod world map " + rx + "," + rz, img);
-            Identifier id = Identifier.of("ancientsmod", "dynamic/worldmap_" + (rx & 0xFFFF) + "_" + (rz & 0xFFFF) + "_" + Long.toHexString(region.hash & 0xFFFFFF));
+            Identifier id = Identifier.of("ancientsmod", "dynamic/worldmap_" + (rx & 0xFFFF) + "_" + (rz & 0xFFFF) + "_"
+                    + Long.toHexString(region.hash & 0xFFFFFF) + (far ? "_far" : ""));
             mc.getTextureManager().registerTexture(id, tex);
-            t = new RegionTex(id, tex, region.hash);
+            t = new RegionTex(id, tex, region.hash, far);
             textures.put(key, t);
             while (textures.size() > MAX_TEXTURES) {
                 Iterator<Map.Entry<Long, RegionTex>> it = textures.entrySet().iterator();

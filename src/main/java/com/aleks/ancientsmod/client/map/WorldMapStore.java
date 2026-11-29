@@ -282,6 +282,13 @@ public final class WorldMapStore {
         return m.painted[Math.floorMod(z, 512) * 512 + Math.floorMod(x, 512)];
     }
 
+    /** Like {@link #color} but averaged over the 4 x 4 block cell, for far zoom. */
+    public static int colorFar(int x, int z) {
+        MapRegion m = region(Math.floorDiv(x, 512), Math.floorDiv(z, 512));
+        if (m == null) return 0;
+        return m.mip4[(Math.floorMod(z, 512) >> 2) * 128 + (Math.floorMod(x, 512) >> 2)];
+    }
+
     /** Block y of the surface the server saw at (x, z), or Integer.MIN_VALUE. */
     public static int topY(int x, int z) {
         MapRegion m = region(Math.floorDiv(x, 512), Math.floorDiv(z, 512));

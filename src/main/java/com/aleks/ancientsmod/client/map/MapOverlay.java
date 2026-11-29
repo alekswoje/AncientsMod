@@ -51,10 +51,17 @@ final class MapOverlay {
      * Draws the pins. {@code iconPx}: icon size in GUI px. {@code labelScale}: text scale for name tags
      * (0 hides them). {@code clip}: keep only pins inside the circle (cx, cy, r), or null.
      */
-    static void draw(DrawContext ctx, TextRenderer fr, List<Pin> pins, float iconPx, float labelScale, float[] clip) {
+    static void draw(DrawContext ctx, TextRenderer fr, List<Pin> pins, float iconPx, float labelScale, float[] clip,
+                     float pxPerGui) {
         MinecraftClient mc = MinecraftClient.getInstance();
         List<Pin> shown = new ArrayList<>();
-        for (Pin p : pins) {
+        // Snap every pin to the screen's pixel grid, the same grid the map picture moves on, so icons
+        // never shimmer against the map while you walk.
+        float g = Math.max(1f, pxPerGui);
+        List<Pin> snapped = new ArrayList<>(pins.size());
+        for (Pin p : pins) snapped.add(new Pin(Math.round(p.x() * g) / g, Math.round(p.y() * g) / g, p.icon(), p.face(),
+                p.faceName(), p.starColor(), p.label(), p.labelColor(), p.priority(), p.size()));
+        for (Pin p : snapped) {
             if (clip != null) {
                 float dx = p.x() - clip[0], dy = p.y() - clip[1];
                 float half = iconPx * p.size() / 2;
@@ -67,10 +74,12 @@ final class MapOverlay {
             if (p.face() != null || p.faceName() != null) {
                 drawFace(ctx, mc, p, iconPx * p.size());
             } else if (p.icon() != null) {
-                float px = iconPx * p.size();
+                // whole screen pixels for the icon's size and corner, so its texels never crawl
+                float px = Math.max(1f, Math.round(iconPx * p.size() * g)) / g;
                 float s = px / 16f;
+                float left = Math.round((p.x() - px / 2f) * g) / g, top = Math.round((p.y() - px / 2f) * g) / g;
                 ctx.getMatrices().pushMatrix();
-                ctx.getMatrices().translate(p.x() - px / 2f, p.y() - px / 2f);
+                ctx.getMatrices().translate(left, top);
                 ctx.getMatrices().scale(s, s);
                 ctx.drawItem(p.icon(), 0, 0);
                 ctx.getMatrices().popMatrix();
@@ -85,7 +94,8 @@ final class MapOverlay {
         for (Pin p : shown) {
             if (p.label() == null || p.label().isEmpty()) continue;
             float w = fr.getWidth(p.label()) * labelScale, h = fr.fontHeight * labelScale;
-            float x0 = p.x() - w / 2f - 1, y0 = p.y() + iconPx * p.size() / 2f + 0.5f, x1 = x0 + w + 2, y1 = y0 + h + 1;
+            float x0 = Math.round((p.x() - w / 2f - 1) * g) / g, y0 = Math.round((p.y() + iconPx * p.size() / 2f + 0.5f) * g) / g;
+            float x1 = x0 + w + 2, y1 = y0 + h + 1;
             if (clip != null) {
                 float dx = Math.max(Math.abs(x0 - clip[0]), Math.abs(x1 - clip[0]));
                 float dy = Math.max(Math.abs(y0 - clip[1]), Math.abs(y1 - clip[1]));
