@@ -42,7 +42,7 @@ public final class WorldMinimapHud extends HudElement {
     public static final String KEY_PLACES = "places";
     private static final int DEFAULT_SIZE = 150;
     /** Blocks per GUI pixel at zoom 100: far out on the surface, close underground so the slice fills it. */
-    private static final float BASE_BLOCKS_PER_PX = 15.0f;
+    private static final float BASE_BLOCKS_PER_PX = 10.0f;
     private static final float CAVE_BLOCKS_PER_PX = 1.0f;
     public static final String KEY_NAMES = "names";
     private static final int MAX_RES = 384;
@@ -94,7 +94,7 @@ public final class WorldMinimapHud extends HudElement {
 
     public float blocksPerPx() {
         int pct = Math.max(25, Math.min(400, HudSettings.getInt(id(), KEY_ZOOM, 100)));
-        return (CaveSlice.active() ? CAVE_BLOCKS_PER_PX : BASE_BLOCKS_PER_PX) * 100f / pct;
+        return (CaveSlice.closeView() ? CAVE_BLOCKS_PER_PX : BASE_BLOCKS_PER_PX) * 100f / pct;
     }
 
     @Override public Screen openSettings(Screen parent) {
@@ -155,7 +155,7 @@ public final class WorldMinimapHud extends HudElement {
         int settings = s * 31 + HudSettings.getInt(id(), KEY_ZOOM, 100) * 7 + HudStyle.bgOpacity(id())
                 + (rot ? 1 : 0) * 13 + (showPlayers() ? 1 : 0) * 17 + (showPlaces() ? 1 : 0) * 19
                 + Float.floatToIntBits(blocksPerPx());
-        int rev = WorldMapStore.revision() * 7 + CaveSlice.revision() * 3 + (CaveSlice.active() ? 1 : 0);
+        int rev = WorldMapStore.revision() * 7 + CaveSlice.revision() * 3 + (CaveSlice.closeView() ? 1 : 0);
         int markerHash = markerHash(mc);
         if (!ensureTexture(mc, res)) return;
         boolean moved = Double.isNaN(lastX) || Math.abs(px - lastX) > 0.05 || Math.abs(pz - lastZ) > 0.05
@@ -209,7 +209,7 @@ public final class WorldMinimapHud extends HudElement {
             String label = dist + "m";
             ctx.drawText(fr, label, (s - fr.getWidth(label)) / 2, s - 13, GOLD, true);
         }
-        if (WorldMapStore.downloading() > 0 && !CaveSlice.active()) {
+        if (WorldMapStore.downloading() > 0 && !CaveSlice.closeView()) {
             String label = "Loading map";
             ctx.drawText(fr, label, (s - fr.getWidth(label)) / 2, s / 2 + 12, 0xFFD8D0C0, true);
         }
@@ -272,7 +272,7 @@ public final class WorldMinimapHud extends HudElement {
         double theta = rot ? Math.toRadians(180.0 - yaw) : 0;
         float cos = (float) Math.cos(theta), sin = (float) Math.sin(theta);
         float bgAlpha = 0.55f + 0.4f * HudStyle.bgOpacity(id()) / 100f;
-        boolean slice = CaveSlice.active();
+        boolean slice = CaveSlice.closeView();
         boolean far = zoom >= 2.5f;   // a real pixel covers several blocks: use the averaged picture
 
         for (int j = 0; j < n; j++) {
