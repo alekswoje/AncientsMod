@@ -155,7 +155,7 @@ public final class WorldMinimapHud extends HudElement {
         int settings = s * 31 + HudSettings.getInt(id(), KEY_ZOOM, 100) * 7 + HudStyle.bgOpacity(id())
                 + (rot ? 1 : 0) * 13 + (showPlayers() ? 1 : 0) * 17 + (showPlaces() ? 1 : 0) * 19
                 + Float.floatToIntBits(blocksPerPx());
-        int rev = WorldMapStore.revision() * 7 + CaveSlice.revision() * 3 + (CaveSlice.closeView() ? 1 : 0);
+        int rev = WorldMapStore.revision() * 7 + CaveSlice.revision() * 3 + (CaveSlice.closeView() ? 1 : 0) + (CaveSlice.underground() ? 2 : 0);
         int markerHash = markerHash(mc);
         if (!ensureTexture(mc, res)) return;
         boolean moved = Double.isNaN(lastX) || Math.abs(px - lastX) > 0.05 || Math.abs(pz - lastZ) > 0.05
@@ -273,6 +273,7 @@ public final class WorldMinimapHud extends HudElement {
         float cos = (float) Math.cos(theta), sin = (float) Math.sin(theta);
         float bgAlpha = 0.55f + 0.4f * HudStyle.bgOpacity(id()) / 100f;
         boolean slice = CaveSlice.closeView();
+        boolean under = !slice && CaveSlice.underground();
         boolean far = zoom >= 2.5f;   // a real pixel covers several blocks: use the averaged picture
 
         for (int j = 0; j < n; j++) {
@@ -285,10 +286,14 @@ public final class WorldMinimapHud extends HudElement {
                 double wx = px + zoom * (cos * dx + sin * dy);
                 double wz = pz + zoom * (-sin * dx + cos * dy);
                 int bx = (int) Math.floor(wx), bz = (int) Math.floor(wz);
-                int col = slice ? CaveSlice.color(bx, bz) : 0;
-                if (col == 0 && !(slice && !WorldMapStore.isRoofed()))
+                int col = slice || under ? CaveSlice.color(bx, bz) : 0;
+                if (col != 0) {
+                    r.blend(idx, col, 0.96f);
+                } else if (!slice) {
                     col = far ? WorldMapStore.colorFar(bx, bz) : WorldMapStore.color(bx, bz);
-                if (col != 0) r.blend(idx, col, 0.96f);
+                    // underground, the surface above you is only a dim guide around the slice
+                    if (col != 0) r.blend(idx, col, under ? 0.45f : 0.96f);
+                }
                 float edge = smooth(0.7f, 1.0f, dist / rad);
                 r.darken(idx, edge * 0.35f);
             }

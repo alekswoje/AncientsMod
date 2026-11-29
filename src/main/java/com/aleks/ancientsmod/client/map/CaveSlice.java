@@ -36,10 +36,15 @@ public final class CaveSlice {
         return underground || WorldMapStore.isRoofed() || !WorldMapStore.hasData();
     }
 
-    /** The minimap's close view: really underground in a normal world, or a world the server sent no map of.
-     *  A roofed world (Calcite Caverns) has its own cavern map and keeps the normal zoom. */
+    /** The minimap's close view: only a world the server sent no map of (owner 2026-11-29: same zoom
+     *  everywhere else, mines and Calcite Caverns included). */
     public static boolean closeView() {
-        return (underground && !WorldMapStore.isRoofed()) || !WorldMapStore.hasData();
+        return !WorldMapStore.hasData();
+    }
+
+    /** Under rock in a normal world: the minimap lays the slice over a dimmed surface map, same zoom. */
+    public static boolean underground() {
+        return underground && !WorldMapStore.isRoofed();
     }
 
     public static int revision() { return revision; }
