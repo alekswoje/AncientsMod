@@ -445,7 +445,19 @@ public final class NetworkHandler {
                             builds = null;
                         }
                     }
-                    com.aleks.ancientsmod.client.mining.MiningTreeClient.onState(miningState, auto, builds);
+                    // Servers from 2026-11-29 then send both point pools and the class, on every view.
+                    com.aleks.ancientsmod.client.mining.MiningTreeClient.Pools pools = null;
+                    if (builds != null && buf.readableBytes() > 0) {
+                        try {
+                            int mf = buf.readVarInt(), me = buf.readVarInt(), mc = buf.readVarInt();
+                            int af = buf.readVarInt(), ae = buf.readVarInt(), as = buf.readVarInt();
+                            int ch = buf.readByte();
+                            pools = new com.aleks.ancientsmod.client.mining.MiningTreeClient.Pools(mf, me, mc, af, ae, as, ch < 0 || ch > 5 ? -1 : ch);
+                        } catch (Throwable t) {
+                            pools = null;
+                        }
+                    }
+                    com.aleks.ancientsmod.client.mining.MiningTreeClient.onState(miningState, auto, builds, pools);
                 }                case Protocol.PKT_HUNTER_TREE_LAYOUT_CHUNK -> {
                     if (!RATE_LIMITER.tryAcquire(RateLimiter.Kind.HUNTER_TREE_CHUNK)) return;
                     int version = buf.readInt();

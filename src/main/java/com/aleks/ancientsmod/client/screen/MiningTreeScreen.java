@@ -134,7 +134,7 @@ public final class MiningTreeScreen extends Screen {
             float x0=Float.MAX_VALUE,y0=Float.MAX_VALUE,x1=-Float.MAX_VALUE,y1=-Float.MAX_VALUE;
             for (var n : layout.nodes()) { x0=Math.min(x0,n.px());y0=Math.min(y0,n.py());x1=Math.max(x1,n.px());y1=Math.max(y1,n.py()); }
             camX=(x0+x1)/2;camY=(y0+y1)/2;
-            zoom=Math.max(MIN_ZOOM,Math.min(1.5f,Math.min((width-COL_W-24f)/(x1-x0+40),(height-48f)/(y1-y0+40))));
+            zoom=Math.max(MIN_ZOOM,Math.min(1.5f,Math.min((width-COL_W-panelW()-24f)/(x1-x0+40),(height-48f)/(y1-y0+40))));
         }
         armedRefund = -1; armedRefundUntil = armedRespecUntil = 0;
         pressed = dragging = false;
@@ -171,11 +171,14 @@ public final class MiningTreeScreen extends Screen {
 
     // ── Geometry ───────────────────────────────────────────────────────────
 
-    private float originX() { return COL_W + (this.width - COL_W) / 2f; }
+    private float originX() { return COL_W + (this.width - COL_W - panelW()) / 2f; }
     private float originY() { return this.height / 2f; }
     private float toWorldX(double mx) { return (float) ((mx - originX()) / zoom + camX); }
     private float toWorldY(double my) { return (float) ((my - originY()) / zoom + camY); }
-    private boolean inTree(double mx, double my) { return mx > COL_W + 2 && mx < this.width - 6 && my > 6 && my < this.height - 6; }
+    private boolean inTree(double mx, double my) {
+        if (panelW() > 0 && mx >= this.width - panelW() && my >= PANEL_Y && my < panelBottom) return false;
+        return mx > COL_W + 2 && mx < this.width - 6 && my > 6 && my < this.height - 6;
+    }
 
     /** Half the drawn icon's width for a nodes.png row: small 11, major 13, notable 17, keystone 21. */
     private static int halfW(int row) {
@@ -287,6 +290,8 @@ public final class MiningTreeScreen extends Screen {
         List<Text> tip = drawColumn(ctx, l, s, mouseX, mouseY);
         drawFrame(ctx);
         drawTitle(ctx, s);
+        drawClassBanner(ctx, s);
+        drawBuildPanel(ctx, l, s);
         if (hovered >= 0) tip = nodeTooltip(l, s, hovered);
         super.render(ctx, mouseX, mouseY, delta);
         if (tip != null && !tip.isEmpty()) ctx.drawTooltip(this.textRenderer, tip, mouseX, mouseY);
@@ -404,24 +409,97 @@ public final class MiningTreeScreen extends Screen {
         ctx.fill(COL_W + 1, 6, COL_W + 2, this.height - 6, CU_DK);
         List<Text> tip = null;
 
-        String k = s.activePreset() == 0 ? "Mining: " : "Ascendancy: ";
-        ctx.drawText(this.textRenderer, k, COL_X + 2, 12, CREAM, true);
-        ctx.drawText(this.textRenderer, String.valueOf(s.points()), COL_X + 2 + this.textRenderer.getWidth(k), 12,
-                s.points() > 0 ? GOLD : DIM, true);
-        ctx.drawText(this.textRenderer, "Level " + s.level(), COL_X + 2, 24, CREAM, true);
-        int y = 37;
-        for (OrderedText line : this.textRenderer.wrapLines(Text.literal(s.xpLine()), PLAQUE_W)) {
-            if (y > PRESET_Y - 10) break;
-            ctx.drawText(this.textRenderer, line, COL_X + 2, y, DIM, true);
-            y += 10;
+        boolean ro = s.readOnly();
+        int view = s.activePreset(), chosen = chosenClass(s), mFree = miningFree(s), aFree = ascFree(s);
+        var pools = MiningTreeClient.pools();
+        boolean asc = viewCount(s) > 1;
+        // Both pools on every view: what is left to spend, gold while points wait.
+        poolLine(ctx, 10, "Mining: ", mFree);
+        if (overRow(mx, my, 10)) {
+            tip = new ArrayList<>();
+            tip.add(Text.literal("Mining points").formatted(Formatting.AQUA));
+            if (pools != null) tip.add(Text.literal(pools.miningFree() + " to spend. " + (pools.miningEarned() - pools.miningFree())
+                    + " of " + pools.miningEarned() + " spent.").formatted(Formatting.GRAY));
+            tip.add(Text.literal("One per mining level" + (pools != null ? ", up to " + pools.miningCap() : "") + ".").formatted(Formatting.GRAY));
+        }
+        if (asc) {
+            poolLine(ctx, 21, "Ascendancy: ", aFree);
+            if (overRow(mx, my, 21)) {
+                tip = new ArrayList<>();
+                tip.add(Text.literal("Ascendancy points").formatted(Formatting.AQUA));
+                if (pools != null) tip.add(Text.literal(pools.ascFree() + " to spend. " + pools.ascSpent() + " of "
+                        + pools.ascEarned() + " spent.").formatted(Formatting.GRAY));
+                tip.add(Text.literal("2 per Ascension. They all go into one class.").formatted(Formatting.GRAY));
+            }
+        }
+        ctx.drawText(this.textRenderer, "Level " + s.level(), COL_X + 2, asc ? 32 : 21, CREAM, true);
+        if (ro) {
+            int y = asc ? 44 : 33;
+            for (OrderedText line : this.textRenderer.wrapLines(Text.literal(s.xpLine()), PLAQUE_W)) {
+                if (y > PRESET_Y - 10) break;
+                ctx.drawText(this.textRenderer, line, COL_X + 2, y, DIM, true);
+                y += 10;
+            }
         }
 
-        boolean ro = s.readOnly();
-        for (int v = 0; v < viewCount(s); v++) {
-            plaque(ctx, PRESET_Y + v * 16, s.activePreset() == v ? P_TAB_SEL : P_TAB,
-                VIEWS[v], s.activePreset() == v ? GOLD : CREAM);
-            if (over(mx,my,PRESET_Y + v * 16)) tip = List.of(Text.literal(
-                v == 0 ? "One connected tree. Uses mining points." : "Uses ascendancy points. " + s.presetHint()).formatted(Formatting.GRAY));
+        // Two views: the mining tree and your class. The other classes are a grid of crests.
+        plaque(ctx, PRESET_Y, view == 0 ? P_TAB_SEL : P_TAB, "Mining", view == 0 ? GOLD : CREAM);
+        if (!ro) badge(ctx, PRESET_Y, mFree);
+        if (over(mx, my, PRESET_Y)) tip = List.of(Text.literal("Mining tree").formatted(Formatting.AQUA),
+                Text.literal("One connected tree. Uses mining points.").formatted(Formatting.GRAY));
+        if (asc) {
+            boolean mine = chosen >= 0 && view == chosen + 1;
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, PLAQUES, COL_X, CLASS_Y, 0, (mine ? P_TAB_SEL : P_TAB) * PLAQUE_H,
+                    PLAQUE_W, PLAQUE_H, PLAQUE_W, PLAQUE_H * 5);
+            String label = chosen >= 0 ? VIEWS[chosen + 1] : "Pick a class";
+            ctx.drawText(this.textRenderer, label, COL_X + 5, CLASS_Y + 3, chosen >= 0 ? CLASS_RGB[chosen] : CREAM, true);
+            if (!ro) badge(ctx, CLASS_Y, aFree);
+            if (over(mx, my, CLASS_Y)) {
+                tip = new ArrayList<>();
+                if (chosen >= 0) {
+                    int c = chosen;
+                    tip.add(Text.literal(VIEWS[c + 1]).styled(st -> st.withColor(CLASS_RGB[c] & 0xFFFFFF)));
+                    tip.add(Text.literal(CLASS_LINE[c]).formatted(Formatting.GRAY));
+                    tip.add(Text.literal(ro ? "Their class." : "Your class.").formatted(Formatting.GREEN));
+                } else {
+                    tip.add(Text.literal("No class yet").formatted(Formatting.AQUA));
+                    tip.add(Text.literal("Open a class below and take any node.").formatted(Formatting.GRAY));
+                    tip.add(Text.literal("All your ascendancy points go into that class.").formatted(Formatting.GRAY));
+                }
+            }
+            // One pip per ascendancy point: filled = spent, gold outline = waiting.
+            if (pools != null && chosen >= 0 && pools.ascEarned() > 0) {
+                int n = pools.ascEarned(), step = Math.max(3, Math.min(8, PLAQUE_W / n)), size = step - 1;
+                for (int i = 0; i < n && (i + 1) * step <= PLAQUE_W; i++) {
+                    int x = COL_X + i * step, y = PIPS_Y;
+                    if (i < pools.ascSpent()) ctx.fill(x, y, x + size, y + size, CLASS_RGB[chosen]);
+                    else {
+                        ctx.fill(x, y, x + size, y + size, GOLD);
+                        if (size > 3) ctx.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xFF1A0E08);
+                    }
+                }
+            }
+            ctx.drawText(this.textRenderer, chosen >= 0 ? "Other classes" : "Classes", COL_X + 2, OTHERS_Y, DIM, true);
+            int[] others = otherClasses(chosen);
+            for (int k = 0; k < others.length; k++) {
+                int c = others[k], x = crestX(k), y = crestY(k);
+                boolean viewed = view == c + 1;
+                if (viewed) {
+                    ctx.fill(x - 2, y - 2, x + ICON_W + 2, y + ICON_H + 2, CU_LT);
+                    ctx.fill(x - 1, y - 1, x + ICON_W + 1, y + ICON_H + 1, 0xFF1A0E08);
+                }
+                int col = viewed ? 0 : chosen >= 0 ? 2 : 1;
+                ctx.drawTexture(RenderPipelines.GUI_TEXTURED, NODES, x, y, col * ICON_W, (ROW_CREST + c) * ICON_H,
+                        ICON_W, ICON_H, ICON_W * 3, ICON_H * ROWS);
+                if (mx >= x && mx < x + ICON_W && my >= y && my < y + ICON_H) {
+                    tip = new ArrayList<>();
+                    tip.add(Text.literal(VIEWS[c + 1]).styled(st -> st.withColor(CLASS_RGB[c] & 0xFFFFFF)));
+                    tip.add(Text.literal(CLASS_LINE[c]).formatted(Formatting.GRAY));
+                    tip.add(chosen >= 0
+                            ? Text.literal("Your points are in " + VIEWS[chosen + 1] + ". Click to look.").formatted(Formatting.DARK_GRAY)
+                            : Text.literal("Click to look. Take a node to make it yours.").formatted(Formatting.YELLOW));
+                }
+            }
         }
         plaque(ctx, STATS_Y, statsOpen ? P_OPEN : P_TAB, statsOpen ? "Hide Stats" : "Show Stats", statsOpen ? 0xFFFFECCC : 0xFFB4A088);
         if (!ro) {
@@ -536,6 +614,148 @@ public final class MiningTreeScreen extends Screen {
             ctx.drawText(this.textRenderer, "Scroll to zoom", COL_X + 2, this.height - 22, DIM, true);
         }
         return tip;
+    }
+
+    private static final int CLASS_Y = 78, PIPS_Y = 93, OTHERS_Y = 101, CREST_Y = 112, PANEL_W = 124, PANEL_Y = 34;
+    private static final int[] CLASS_RGB = {0xFF7FD3C2, 0xFFE8C46A, 0xFFF2862B, 0xFF6AD8E0, 0xFFE8504A, 0xFFD8E6FF};
+    private static final String[] CLASS_LINE = {
+            "Tricksters of the mine. Call a sprite swarm, or bend how the ore pays you.",
+            "Masters of the clock. Trade luck for a steady beat, or make time work for you.",
+            "Smiths of the deep forge. Carry a pickaxe perk in your soul, or temper your tools.",
+            "Readers of the rock. Crack geodes for jewels, or get more out of the ones you wear.",
+            "Keepers of the flow. Pipe your energy straight to you, or make it surge.",
+            "Engines of the mine. Turn speed that would go to waste into extra blocks."};
+    private int panelBottom;
+
+    /** The class the points are in, 0..5, or -1: from the server, or (older servers) the class page with nodes. */
+    private static int chosenClass(HunterTreeStatePayload s) {
+        var p = MiningTreeClient.pools();
+        if (p != null) return p.chosen();
+        int[] spent = s.presetSpent();
+        for (int v = 1; v < spent.length && v <= 6; v++) if (spent[v] > 0) return v - 1;
+        return -1;
+    }
+
+    /** Mining points left, or -1 when an older server sent only the open view's pool. */
+    private static int miningFree(HunterTreeStatePayload s) {
+        var p = MiningTreeClient.pools();
+        return p != null ? p.miningFree() : s.activePreset() == 0 ? s.points() : -1;
+    }
+
+    private static int ascFree(HunterTreeStatePayload s) {
+        var p = MiningTreeClient.pools();
+        return p != null ? p.ascFree() : s.activePreset() > 0 && !classLocked(s) ? s.points() : -1;
+    }
+
+    /** The classes in the crest grid: all six before a class is chosen, else the other five. */
+    private static int[] otherClasses(int chosen) {
+        int[] out = new int[chosen >= 0 ? 5 : 6];
+        for (int c = 0, k = 0; c < 6; c++) if (c != chosen) out[k++] = c;
+        return out;
+    }
+
+    private static int crestX(int k) { return COL_X + (k % 3) * 28 + 1; }
+    private static int crestY(int k) { return CREST_Y + (k / 3) * 21; }
+
+    private int crestAt(HunterTreeStatePayload s, double mx, double my) {
+        int[] others = otherClasses(chosenClass(s));
+        for (int k = 0; k < others.length; k++) {
+            int x = crestX(k), y = crestY(k);
+            if (mx >= x && mx < x + ICON_W && my >= y && my < y + ICON_H) return others[k];
+        }
+        return -1;
+    }
+
+    private void poolLine(DrawContext ctx, int y, String label, int free) {
+        ctx.drawText(this.textRenderer, label, COL_X + 2, y, CREAM, true);
+        ctx.drawText(this.textRenderer, free < 0 ? "-" : String.valueOf(free), COL_X + 2 + this.textRenderer.getWidth(label), y,
+                free > 0 ? GOLD : DIM, true);
+    }
+
+    private static boolean overRow(double mx, double my, int y) {
+        return mx >= COL_X && mx < COL_W && my >= y - 1 && my < y + 10;
+    }
+
+    /** "+3" in gold at a plaque's right end while points wait. */
+    private void badge(DrawContext ctx, int y, int free) {
+        if (free <= 0) return;
+        String t = "+" + free;
+        ctx.drawText(this.textRenderer, t, COL_X + PLAQUE_W - 4 - this.textRenderer.getWidth(t), y + 3, GOLD, true);
+    }
+
+    /** Width kept free on the right for the build panel: your own class page, when the screen has room. */
+    private int panelW() {
+        HunterTreeStatePayload s = MiningTreeClient.state();
+        if (s == null || s.activePreset() <= 0 || this.width - COL_W < 340) return 0;
+        return chosenClass(s) == s.activePreset() - 1 ? PANEL_W + 8 : 0;
+    }
+
+    /** One line under the title on a class page: yours, a preview, or not picked yet. */
+    private void drawClassBanner(DrawContext ctx, HunterTreeStatePayload s) {
+        int view = s.activePreset();
+        if (view <= 0 || s.readOnly()) return;
+        int chosen = chosenClass(s), free = ascFree(s);
+        String line, second = null;
+        int color;
+        if (chosen == view - 1) {
+            line = "Your class" + (free > 0 ? ". " + free + (free == 1 ? " point" : " points") + " to spend." : "");
+            color = free > 0 ? GOLD : 0xFF8AE08A;
+        } else if (chosen < 0) {
+            line = "Take any node to make this your class.";
+            color = GOLD;
+        } else {
+            line = "Preview. Your points are in " + VIEWS[chosen + 1] + ".";
+            second = "Respec on the " + VIEWS[chosen + 1] + " page to switch.";
+            color = 0xFFFF8A7A;
+        }
+        int cx = (int) originX(), y = 31;
+        int w = Math.max(this.textRenderer.getWidth(line), second == null ? 0 : this.textRenderer.getWidth(second));
+        ctx.fill(cx - w / 2 - 4, y - 2, cx + w / 2 + 4, y + (second == null ? 10 : 21), 0xB80C0406);
+        ctx.drawText(this.textRenderer, line, cx - this.textRenderer.getWidth(line) / 2, y, color, true);
+        if (second != null) ctx.drawText(this.textRenderer, second, cx - this.textRenderer.getWidth(second) / 2, y + 11, DIM, true);
+    }
+
+    /** Your own class page: every node you took, with its text, so the build reads without hovering. */
+    private void drawBuildPanel(DrawContext ctx, HunterTreeLayoutPayload l, HunterTreeStatePayload s) {
+        panelBottom = 0;
+        if (panelW() == 0) return;
+        int c = s.activePreset() - 1, x0 = this.width - 8 - PANEL_W, y = PANEL_Y, wrap = PANEL_W - 10;
+        // Majors first, then the small nodes.
+        List<Integer> order = new ArrayList<>();
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < l.nodes().size(); i++) {
+                var n = l.nodes().get(i);
+                if (n.kind() == 0 || !s.taken().get(i)) continue;
+                if ((pass == 0) != (n.icon() == 1)) order.add(i);
+            }
+        List<OrderedText> lines = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        for (int i : order) {
+            var n = l.nodes().get(i);
+            var ab = n.ability() >= 0 && n.ability() < l.abilities().size() ? l.abilities().get(n.ability()) : null;
+            var st = n.stat() >= 0 && n.stat() < l.stats().size() ? l.stats().get(n.stat()) : null;
+            String name = ab != null ? ab.name() : st != null ? st.name() : "?";
+            String body = ab != null ? String.join(" ", ab.lines()) : st != null ? st.description() : "";
+            for (OrderedText t : this.textRenderer.wrapLines(Text.literal(name), wrap)) { lines.add(t); colors.add(CLASS_RGB[c]); }
+            for (OrderedText t : this.textRenderer.wrapLines(Text.literal(body), wrap)) { lines.add(t); colors.add(0xFFB8B0C4); }
+            lines.add(null);
+            colors.add(0);
+        }
+        int bottom = Math.min(this.height - 14, y + 16 + Math.max(10, lines.size() * 10));
+        ctx.fill(x0, y, x0 + PANEL_W, bottom, 0xC80C0406);
+        ctx.fill(x0, y, x0 + 1, bottom, CU_LT);
+        ctx.drawText(this.textRenderer, "Your build", x0 + 6, y + 3, GOLD, true);
+        int ty = y + 15;
+        if (order.isEmpty()) ctx.drawText(this.textRenderer, "Nothing taken yet.", x0 + 6, ty, DIM, true);
+        for (int k = 0; k < lines.size(); k++) {
+            if (ty > bottom - 10) {
+                ctx.drawText(this.textRenderer, "...", x0 + 6, bottom - 10, DIM, true);
+                break;
+            }
+            if (lines.get(k) != null) ctx.drawText(this.textRenderer, lines.get(k), x0 + 6, ty, colors.get(k), true);
+            ty += lines.get(k) == null ? 4 : 10;
+        }
+        panelBottom = bottom;
     }
 
     private void plaque(DrawContext ctx, int y, int row, String label, int color) {
@@ -684,9 +904,24 @@ public final class MiningTreeScreen extends Screen {
         }
         if (click.button() == 0 && s != null) {
             if (over(mx, my, STATS_Y)) { statsOpen = !statsOpen; return true; }
-            for (int v = 0; v < viewCount(s); v++) if (over(mx,my,PRESET_Y + v * 16)) {
-                if (v != s.activePreset()) NetworkHandler.sendMiningTreeAction(ACTION_PRESET,v);
+            if (over(mx, my, PRESET_Y)) {
+                if (s.activePreset() != 0) NetworkHandler.sendMiningTreeAction(ACTION_PRESET, 0);
                 return true;
+            }
+            if (viewCount(s) > 1) {
+                int target = -1;
+                if (over(mx, my, CLASS_Y)) {
+                    // Your class, or before you have one, the class page already open (else the first).
+                    int c = chosenClass(s);
+                    target = c >= 0 ? c + 1 : Math.max(1, s.activePreset());
+                } else {
+                    int c = crestAt(s, mx, my);
+                    if (c >= 0) target = c + 1;
+                }
+                if (target > 0) {
+                    if (target != s.activePreset()) NetworkHandler.sendMiningTreeAction(ACTION_PRESET, target);
+                    return true;
+                }
             }
             if (autoShown(s) && over(mx, my, AUTO_Y)) {
                 autoMenu = !autoMenu;

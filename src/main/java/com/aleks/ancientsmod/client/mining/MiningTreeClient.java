@@ -33,6 +33,13 @@ public final class MiningTreeClient {
     }
     private static Builds builds;
 
+    /**
+     * Both point pools and the class, sent on every view by servers from 2026-11-29 (null from an
+     * older one). {@code chosen} is the class ordinal (0 Kobaloi .. 5 Overdrive), -1 none yet.
+     */
+    public record Pools(int miningFree, int miningEarned, int miningCap, int ascFree, int ascEarned, int ascSpent, int chosen) {}
+    private static Pools pools;
+
     private static int asmVersion = -1;
     private static int asmCount;
     private static int asmReceived;
@@ -45,6 +52,7 @@ public final class MiningTreeClient {
     public static HunterTreeStatePayload state() { return state; }
     public static int autoPreset() { return autoPreset; }
     public static Builds builds() { return builds; }
+    public static Pools pools() { return pools; }
 
     public static void onChunk(int version, int index, int count, byte[] chunk) {
         if (count < 1 || count > Protocol.HUNTER_TREE_MAX_CHUNKS || index < 0 || index >= count || chunk == null) return;
@@ -79,10 +87,11 @@ public final class MiningTreeClient {
         }
     }
 
-    public static void onState(HunterTreeStatePayload next, int auto, Builds nextBuilds) {
+    public static void onState(HunterTreeStatePayload next, int auto, Builds nextBuilds, Pools nextPools) {
         state = next;
         autoPreset = auto;
         builds = nextBuilds;
+        pools = nextPools;
         if (!next.open() || layout == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
@@ -105,6 +114,7 @@ public final class MiningTreeClient {
         layout = null;
         state = null;
         builds = null;
+        pools = null;
         reset();
     }
 

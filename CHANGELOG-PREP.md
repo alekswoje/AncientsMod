@@ -16,6 +16,9 @@
 
 - The **Hunter tree** screen only draws what is on screen, so a big tree no longer lags when you pan or zoom.
 - New **Hunter tree** icons: notables show what they do (a flame for Ignite, a blood drop for Bleed, a shield for Armour and so on), and damage over time nodes get their own icon.
+- The **mining tree** left column shows your mining and ascendancy points on every page, with a gold count when points are waiting.
+- Your **ascendancy class** has its own card with a pip per point. The other classes are a row of crests you can click to preview, and a preview says where your points are.
+- Your own class page lists every node you took, with its text, beside the tree.
 
 ## Input & Keybinds
 - Holding right click (or left click) through a teleport into another world, like a Keyring auto-restart, keeps it held, so a wand keeps casting without letting go and pressing again.
