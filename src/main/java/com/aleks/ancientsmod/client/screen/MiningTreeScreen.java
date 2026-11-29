@@ -744,7 +744,7 @@ public final class MiningTreeScreen extends Screen {
         int bottom = Math.min(this.height - 14, y + 16 + Math.max(10, lines.size() * 10));
         ctx.fill(x0, y, x0 + PANEL_W, bottom, 0xC80C0406);
         ctx.fill(x0, y, x0 + 1, bottom, CU_LT);
-        ctx.drawText(this.textRenderer, "Your build", x0 + 6, y + 3, GOLD, true);
+        ctx.drawText(this.textRenderer, s.readOnly() ? "Their build" : "Your build", x0 + 6, y + 3, GOLD, true);
         int ty = y + 15;
         if (order.isEmpty()) ctx.drawText(this.textRenderer, "Nothing taken yet.", x0 + 6, ty, DIM, true);
         for (int k = 0; k < lines.size(); k++) {
