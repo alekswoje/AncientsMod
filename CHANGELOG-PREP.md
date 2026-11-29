@@ -18,6 +18,7 @@
 - New **Hunter tree** icons: notables show what they do (a flame for Ignite, a blood drop for Bleed, a shield for Armour and so on), and damage over time nodes get their own icon.
 
 ## Input & Keybinds
+- Holding right click (or left click) through a teleport into another world, like a Keyring auto-restart, keeps it held, so a wand keeps casting without letting go and pressing again.
 
 ## Networking & Server Integration
 

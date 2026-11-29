@@ -23,6 +23,7 @@
     "client.InGameOverlayRendererLowFireMixin",
     "client.LivingEntityRendererMixin",
     "client.MiningResumeMixin",
+    "client.MouseHeldButtonRestoreMixin",
     "client.ParticleManagerMufflerMixin",
     "client.SoundSystemMufflerMixin",
     "client.ScreenshotRecorderMixin",
