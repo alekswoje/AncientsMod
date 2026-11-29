@@ -45,7 +45,13 @@ public final class MiningTreeScreen extends Screen {
     private static final Identifier TITLE = tex("title");
 
     /** nodes.png rows, drawn by {@code _draw_mining_mod_icons.py}: one per symbol, columns taken/available/locked. */
-    private static final int ICON_W = 21, ICON_H = 17, ROWS = 51;
+    private static final int ICON_W = 21, ICON_H = 17, ROWS = 95;
+    /**
+     * Rows 51..94: icons the server picks itself. It sends the row as the node's icon byte; a server on the
+     * older tree never sends one this high. 51 is the plain path node; 52/53, 54/55 and 56/57 are the small and
+     * greater node of three stats; 61, 62 and 64 are keystone size; the rest are notable size.
+     */
+    private static final int ROW_SERVER = 51;
     private static final int ROW_SEAM = 0, ROW_SMALL = 1, ROW_MAJOR = 12, ROW_EFFECT = 23, ROW_KEYSTONE = 28,
             ROW_CREST = 33, ROW_CLASS_MINOR = 39, ROW_CLASS_MAJOR = 45, STAT_COUNT = 11;
     /** The effect rows nodes.png draws, in order. */
@@ -171,6 +177,12 @@ public final class MiningTreeScreen extends Screen {
 
     /** Half the drawn icon's width for a nodes.png row: small 11, major 13, notable 17, keystone 21. */
     private static int halfW(int row) {
+        if (row >= ROW_SERVER) {
+            if (row >= 65) return 8;
+            if (row >= 61) return row == 63 ? 8 : 10;   // 63 is notable size
+            if (row >= 58) return 8;
+            return row == 53 || row == 55 || row == 57 ? 6 : 5;
+        }
         if (row >= ROW_KEYSTONE && row < ROW_CREST) return 10;
         if (row == ROW_SEAM || row >= ROW_EFFECT && row < ROW_CLASS_MINOR) return 8;
         if (row >= ROW_MAJOR && row < ROW_EFFECT || row >= ROW_CLASS_MAJOR) return 6;
@@ -196,6 +208,8 @@ public final class MiningTreeScreen extends Screen {
                 default -> view > 0 ? (n.icon() == 1 ? ROW_CLASS_MINOR : ROW_CLASS_MAJOR) + cls
                         : ROW_EFFECT + Math.max(0, indexOf(EFFECTS, EFFECT_ART.getOrDefault(name, name), 0));
             };
+            // Rows the server picks itself.
+            if (n.icon() >= ROW_SERVER && n.icon() < ROWS) out[i] = n.icon();
             out[i] = Math.max(0, Math.min(ROWS - 1, out[i]));
         }
         rowsFor = l;
@@ -579,7 +593,9 @@ public final class MiningTreeScreen extends Screen {
             default -> {
                 if (ability == null) return tip;
                 boolean key = n.kind() == 4;
-                tip.add(Text.literal(ability.name()).formatted(key ? Formatting.LIGHT_PURPLE : Formatting.GOLD, Formatting.BOLD));
+                // A path node comes as an ability (its stat lines), but it is a plain node, so its name is not gold.
+                if (n.icon() == ROW_SERVER) tip.add(Text.literal(ability.name()).formatted(Formatting.WHITE));
+                else tip.add(Text.literal(ability.name()).formatted(key ? Formatting.LIGHT_PURPLE : Formatting.GOLD, Formatting.BOLD));
                 if (key) tip.add(Text.literal("Keystone").formatted(Formatting.LIGHT_PURPLE));
                 for (String line : ability.lines()) tip.add(Text.literal(line).formatted(Formatting.GRAY));
             }

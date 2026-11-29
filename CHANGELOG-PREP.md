@@ -10,11 +10,11 @@
 
 ## HUDs
 
-- Expedition minimap: the Ichor fissure icon follows the crack's head. It is a hollow drop while dormant, a solid drop while the crack crawls, and a red spire once the maw opens and the champion is out.
-
 ## Rendering & Visuals
 
 ## UI & Screens
+
+- The **mining tree** screen draws the challenge server's new tree with its own icons: path nodes, Shatter Chance and Powerball Chance nodes, and over 30 new notables.
 
 ## Input & Keybinds
 
