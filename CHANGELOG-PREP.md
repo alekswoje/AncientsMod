@@ -15,6 +15,7 @@
 ## UI & Screens
 
 - The **mining tree** screen draws the challenge server's new tree with its own icons: path nodes, Shatter Chance and Powerball Chance nodes, and over 30 new notables.
+- Every node on a big tree shows its tooltip. On the new mining tree, 35 nodes in the lower part had none.
 
 ## Input & Keybinds
 

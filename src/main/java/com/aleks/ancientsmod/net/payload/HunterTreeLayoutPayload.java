@@ -52,7 +52,10 @@ public record HunterTreeLayoutPayload(int rings, List<Node> nodes, int[] edgeA, 
             float px = buf.readFloat(), py = buf.readFloat();
             boolean wheel = buf.readBoolean();
             float cx = wheel ? buf.readFloat() : 0f, cy = wheel ? buf.readFloat() : 0f;
-            nodes.add(new Node(x, y, px, py, wheel, cx, cy, buf.readByte(), buf.readByte(), buf.readByte(), buf.readByte()));
+            int kind = buf.readByte(), icon = buf.readByte(), stat = buf.readByte();
+            // Unsigned: a tree can have more than 127 ability nodes. 255 is the server's -1, no ability.
+            int ability = buf.readUnsignedByte();
+            nodes.add(new Node(x, y, px, py, wheel, cx, cy, kind, icon, stat, ability == 255 ? -1 : ability));
         }
         int e = bounded(buf.readVarInt(), Protocol.MAX_HUNTER_TREE_EDGES);
         int[] a = new int[e], b = new int[e];
