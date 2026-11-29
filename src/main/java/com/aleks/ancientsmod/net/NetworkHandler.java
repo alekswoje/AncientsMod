@@ -427,7 +427,8 @@ public final class NetworkHandler {
                         int y = buf.readShort();
                         int z = buf.readInt();
                         String label = buf.readString(Protocol.WORLDMAP_MAX_LABEL * 4);
-                        pois.add(new com.aleks.ancientsmod.client.map.WorldMapStore.Poi(kind, x, y, z, label));
+                        String icon = buf.readString(256);
+                        pois.add(new com.aleks.ancientsmod.client.map.WorldMapStore.Poi(kind, x, y, z, label, icon));
                     }
                     com.aleks.ancientsmod.client.map.WorldMapStore.onManifest(world, minY, flags, regions, pois);
                 }
@@ -452,7 +453,8 @@ public final class NetworkHandler {
                         int kind = buf.readUnsignedByte();
                         int x = buf.readInt(), z = buf.readInt(), rgb = buf.readInt();
                         String label = buf.readString(Protocol.WORLDMAP_MAX_LABEL * 4);
-                        list.add(new com.aleks.ancientsmod.client.map.WorldMapStore.Marker(kind, x, z, rgb, label));
+                        String icon = buf.readString(256);
+                        list.add(new com.aleks.ancientsmod.client.map.WorldMapStore.Marker(kind, x, z, rgb, label, icon));
                     }
                     com.aleks.ancientsmod.client.map.WorldMapStore.onMarkers(world, list);
                 }
