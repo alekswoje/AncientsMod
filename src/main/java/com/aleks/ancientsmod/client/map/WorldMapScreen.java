@@ -105,7 +105,7 @@ public final class WorldMapScreen extends Screen {
             float x = toScreenX(wx), y = toScreenY(wz);
             return x < -20 || y < -20 || x > width + 20 || y > height + 20 ? null : new float[]{x, y};
         }, true, true, false, 0, 0, 0);
-        MapOverlay.draw(ctx, textRenderer, pins, 12f, 1f, null);
+        MapOverlay.draw(ctx, textRenderer, pins, 14f, 0.75f, null);
         for (MapOverlay.Pin p : pins) {
             if (Math.abs(mouseX - p.x()) <= 6 && Math.abs(mouseY - p.y()) <= 6 && p.label() != null) hoverLabel = p.label();
         }
