@@ -89,7 +89,9 @@ public final class WorldMapStore {
         world = worldName;
         minY = worldMinY;
         flags = worldFlags;
-        pois = Collections.unmodifiableList(new ArrayList<>(places));
+        List<Poi> clean = new ArrayList<>(places.size());
+        for (Poi p : places) clean.add(new Poi(p.kind(), p.x(), p.y(), p.z(), firstLine(p.label()), p.icon()));
+        pois = Collections.unmodifiableList(clean);
         Map<Long, RegionInfo> next = new HashMap<>();
         for (RegionInfo r : list) next.put(key(r.rx(), r.rz()), r);
         if (!sameWorld) {
@@ -193,6 +195,14 @@ public final class WorldMapStore {
         pois = List.of();
         markers = List.of();
         version++;
+    }
+
+    /** NPC names can carry a subtitle on a second line; the map tag shows only the name. */
+    static String firstLine(String s) {
+        if (s == null) return "";
+        int nl = s.indexOf('
+');
+        return (nl >= 0 ? s.substring(0, nl) : s).trim();
     }
 
     static long hashOf(byte[] body) {
