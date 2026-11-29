@@ -530,7 +530,7 @@ public final class PvOverviewScreen extends Screen {
         int pad = PANEL_PADDING;
         int ty = panelY + 9;
         String title = "Personal Vaults";
-        ctx.drawText(this.textRenderer, Text.literal(title), panelX + pad, ty, GlassTheme.title(), true);
+        ctx.drawText(this.textRenderer, Text.literal(title), panelX + pad, ty, GlassTheme.title(), !GlassTheme.isLight());
         int unlocked = 0;
         if (bundle != null) {
             for (PvBundlePayload.Vault v : bundle.vaults) if (v.isAccessible()) unlocked++;

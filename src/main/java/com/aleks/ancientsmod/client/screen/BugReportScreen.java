@@ -326,7 +326,7 @@ public final class BugReportScreen extends Screen {
         int tx = px1 + PAD;
         int ty = py1 + 10;
         String title = "Bug Report";
-        ctx.drawText(this.textRenderer, Text.literal(title), tx, ty, GlassTheme.title(), true);
+        ctx.drawText(this.textRenderer, Text.literal(title), tx, ty, GlassTheme.title(), !GlassTheme.isLight());
 
         int rightEdge = px2 - PAD;
         String reportId = BugReportClient.currentReportId();

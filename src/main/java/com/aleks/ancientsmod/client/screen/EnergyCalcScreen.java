@@ -124,7 +124,7 @@ public final class EnergyCalcScreen extends Screen {
 
         // Header: title, the tab's description as muted meta, bronze rule.
         String title = "Energy Calculator";
-        ctx.drawText(textRenderer, Text.literal(title), px + PADDING, py + 10, GlassTheme.title(), true);
+        ctx.drawText(textRenderer, Text.literal(title), px + PADDING, py + 10, GlassTheme.title(), !GlassTheme.isLight());
         int metaX = px + PADDING + textRenderer.getWidth(title) + 6;
         ctx.drawText(textRenderer, Text.literal(trim(subtitle(), px + pw - PADDING - metaX)),
                 metaX, py + 10, GlassTheme.textMuted(), false);

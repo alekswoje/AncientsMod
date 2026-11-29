@@ -410,7 +410,7 @@ public final class MiningSimScreen extends Screen {
         int left = px + PADDING;
         int innerW = PANEL_W - 2 * PADDING;
         ctx.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(title, innerW)),
-                left, oy + PADDING, GlassTheme.title(), true);
+                left, oy + PADDING, GlassTheme.title(), !GlassTheme.isLight());
         ctx.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(headline(snap), innerW)),
                 left, oy + PADDING + 12, GlassTheme.textMuted(), false);
         if (snap != null) renderTotals(ctx, snap, left, oy + PADDING + 26, innerW);

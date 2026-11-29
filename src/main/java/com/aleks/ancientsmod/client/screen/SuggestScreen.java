@@ -126,7 +126,7 @@ public final class SuggestScreen extends Screen {
 
         // Header: title over a bronze rule.
         ctx.drawText(this.textRenderer, Text.literal("Suggest a change"),
-                panelX + PAD, panelY + 9, GlassTheme.title(), true);
+                panelX + PAD, panelY + 9, GlassTheme.title(), !GlassTheme.isLight());
         GlassRender.rule(ctx, panelX + 3, panelX + PANEL_WIDTH - 3, panelY + HEADER_H);
 
         // Field labels.

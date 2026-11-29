@@ -953,7 +953,7 @@ public abstract class ItemTerminalScreen extends Screen {
         int titleMax = rightEdge - (panelX + pad) - (warn == null ? 0 : warnW + 10);
         Text title = titleText();
         int titleW = this.textRenderer.getWidth(title);
-        ctx.drawText(this.textRenderer, title, panelX + pad, ty, GlassTheme.title(), true);
+        ctx.drawText(this.textRenderer, title, panelX + pad, ty, GlassTheme.title(), !GlassTheme.isLight());
 
         int totalOccupied = occupiedSlots();
         int totalCapacity = capacitySlots();
