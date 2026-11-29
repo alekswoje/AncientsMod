@@ -35,7 +35,8 @@ public final class WorldMapScreen extends Screen {
     private static final int FRAME = WorldMinimapHud.GOLD_DARK;
 
     private double camX, camZ;
-    private float bpp = 1f;   // blocks per GUI px
+    /** Blocks per GUI px; remembered between openings. Starts far out. */
+    private static float bpp = 4f;
     private double pressX, pressY;
     private boolean dragging;
     private String hoverLabel;
@@ -99,45 +100,14 @@ public final class WorldMapScreen extends Screen {
         }
 
         hoverLabel = null;
-        // places
-        for (WorldMapStore.Poi p : WorldMapStore.pois()) {
-            float x = toScreenX(p.x() + 0.5), y = toScreenY(p.z() + 0.5);
-            if (x < -10 || y < -10 || x > width + 10 || y > height + 10) continue;
-            int col = switch (p.kind()) {
-                case Protocol.WORLDMAP_POI_MINE -> WorldMinimapHud.MINE;
-                case Protocol.WORLDMAP_POI_WARP -> WorldMinimapHud.WARP;
-                default -> WorldMinimapHud.NPC;
-            };
-            marker(ctx, x, y, col, p.kind() == Protocol.WORLDMAP_POI_MINE ? 3 : 2);
-            boolean hover = Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5;
-            if (hover) hoverLabel = p.label();
-            if (bpp <= 2f || p.kind() == Protocol.WORLDMAP_POI_MINE) label(ctx, p.label(), x, y + 5, col);
-        }
-        // events
-        String world = WorldMapStore.world();
-        for (GangPing g : GangPingManager.snapshot()) {
-            if (world != null && g.worldName != null && !g.worldName.isEmpty() && !WorldMinimapHud.matchesWorld(g.worldName, world)) continue;
-            float x = toScreenX(g.x), y = toScreenY(g.z);
-            star(ctx, x, y, 0xFF000000 | g.colorRgb);
-            if (Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5) hoverLabel = g.senderName;
-        }
-        for (WorldMapStore.Marker m : WorldMapStore.markers()) {
-            float x = toScreenX(m.x() + 0.5), y = toScreenY(m.z() + 0.5);
-            if (m.kind() == Protocol.WORLDMAP_MARKER_EVENT) {
-                star(ctx, x, y, 0xFF000000 | m.rgb());
-                label(ctx, m.label(), x, y + 6, 0xFF000000 | m.rgb());
-            } else {
-                marker(ctx, x, y, WorldMinimapHud.GANG, 2);
-                label(ctx, m.label(), x, y + 4, WorldMinimapHud.GANG);
-            }
-        }
-        if (mc.world != null) {
-            for (AbstractClientPlayerEntity p : mc.world.getPlayers()) {
-                if (p == mc.player || p.isInvisible()) continue;
-                float x = toScreenX(p.getX()), y = toScreenY(p.getZ());
-                marker(ctx, x, y, WorldMinimapHud.PLAYER, 2);
-                if (Math.abs(mouseX - x) <= 4 && Math.abs(mouseY - y) <= 4) hoverLabel = p.getName().getString();
-            }
+        // places, events, gang, players: item icons, faces and name tags
+        java.util.List<MapOverlay.Pin> pins = MapPins.collect(mc, (wx, wz) -> {
+            float x = toScreenX(wx), y = toScreenY(wz);
+            return x < -20 || y < -20 || x > width + 20 || y > height + 20 ? null : new float[]{x, y};
+        }, true, true, false, 0, 0, 0);
+        MapOverlay.draw(ctx, textRenderer, pins, 12f, 1f, null);
+        for (MapOverlay.Pin p : pins) {
+            if (Math.abs(mouseX - p.x()) <= 6 && Math.abs(mouseY - p.y()) <= 6 && p.label() != null) hoverLabel = p.label();
         }
         Waypoints.Waypoint wp = Waypoints.active();
         if (wp != null) {

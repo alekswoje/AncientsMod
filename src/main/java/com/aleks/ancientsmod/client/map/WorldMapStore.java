@@ -35,8 +35,8 @@ public final class WorldMapStore {
     private static final int MAX_ASSEMBLIES = 96;
 
     public record RegionInfo(int rx, int rz, long hash, int size) {}
-    public record Poi(int kind, int x, int y, int z, String label) {}
-    public record Marker(int kind, int x, int z, int rgb, String label) {}
+    public record Poi(int kind, int x, int y, int z, String label, String icon) {}
+    public record Marker(int kind, int x, int z, int rgb, String label, String icon) {}
 
     private static String world;
     private static int minY;

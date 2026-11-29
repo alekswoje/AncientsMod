@@ -41,8 +41,10 @@ public final class WorldMinimapHud extends HudElement {
     public static final String KEY_PLAYERS = "players";
     public static final String KEY_PLACES = "places";
     private static final int DEFAULT_SIZE = 120;
-    /** Blocks per GUI pixel at zoom 100. */
-    private static final float BASE_BLOCKS_PER_PX = 1.0f;
+    /** Blocks per GUI pixel at zoom 100: far out on the surface, close underground so the slice fills it. */
+    private static final float BASE_BLOCKS_PER_PX = 3.0f;
+    private static final float CAVE_BLOCKS_PER_PX = 1.0f;
+    public static final String KEY_NAMES = "names";
     private static final int MAX_RES = 384;
     private static final Identifier TEXTURE = Identifier.of("ancientsmod", "dynamic/world_minimap");
 
@@ -83,9 +85,11 @@ public final class WorldMinimapHud extends HudElement {
     boolean showPlayers() { return HudSettings.getBoolean(id(), KEY_PLAYERS, true); }
     boolean showPlaces() { return HudSettings.getBoolean(id(), KEY_PLACES, true); }
 
+    boolean showNames() { return HudSettings.getBoolean(id(), KEY_NAMES, true); }
+
     public float blocksPerPx() {
         int pct = Math.max(25, Math.min(400, HudSettings.getInt(id(), KEY_ZOOM, 100)));
-        return BASE_BLOCKS_PER_PX * 100f / pct;
+        return (CaveSlice.active() ? CAVE_BLOCKS_PER_PX : BASE_BLOCKS_PER_PX) * 100f / pct;
     }
 
     @Override public Screen openSettings(Screen parent) {
@@ -97,6 +101,7 @@ public final class WorldMinimapHud extends HudElement {
                 addToggle("Turn with me", WorldMinimapHud.this::rotates, v -> HudSettings.setBoolean(id(), KEY_ROTATE, v));
                 addToggle("Show players", WorldMinimapHud.this::showPlayers, v -> HudSettings.setBoolean(id(), KEY_PLAYERS, v));
                 addToggle("Show mines, warps and NPCs", WorldMinimapHud.this::showPlaces, v -> HudSettings.setBoolean(id(), KEY_PLACES, v));
+                addToggle("Show names", WorldMinimapHud.this::showNames, v -> HudSettings.setBoolean(id(), KEY_NAMES, v));
                 addSlider("Background opacity %", 0, 100,
                         () -> HudSettings.getInt(id(), HudStyle.KEY_BG_OPACITY, HudStyle.DEFAULT_OPACITY),
                         v -> HudSettings.setInt(id(), HudStyle.KEY_BG_OPACITY, v));
@@ -138,7 +143,8 @@ public final class WorldMinimapHud extends HudElement {
         }
         boolean rot = rotates();
         int settings = s * 31 + HudSettings.getInt(id(), KEY_ZOOM, 100) * 7 + HudStyle.bgOpacity(id())
-                + (rot ? 1 : 0) * 13 + (showPlayers() ? 1 : 0) * 17 + (showPlaces() ? 1 : 0) * 19;
+                + (rot ? 1 : 0) * 13 + (showPlayers() ? 1 : 0) * 17 + (showPlaces() ? 1 : 0) * 19
+                + Float.floatToIntBits(blocksPerPx());
         int rev = WorldMapStore.revision() * 7 + CaveSlice.revision() * 3 + (CaveSlice.active() ? 1 : 0);
         int markerHash = markerHash(mc);
         if (!ensureTexture(mc, res)) return;
@@ -151,6 +157,20 @@ public final class WorldMinimapHud extends HudElement {
             upload();
         }
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, 0f, 0f, s, s, res, res, res, res);
+
+        // places, events, players: icons, faces and names drawn sharp over the picture
+        {
+            double th = rot ? Math.toRadians(180.0 - yaw) : 0;
+            float cs = (float) Math.cos(th), sn = (float) Math.sin(th);
+            float zoomGui = blocksPerPx();
+            final double fpx = px, fpz = pz;
+            java.util.List<MapOverlay.Pin> pins = MapPins.collect(mc, (wx, wz) -> {
+                float[] at = toLocal(wx, wz, fpx, fpz, zoomGui, cs, sn);
+                return new float[]{s / 2f + at[0], s / 2f + at[1]};
+            }, showPlaces(), showPlayers(), true, s / 2f - 6, s / 2f, s / 2f);
+            MapOverlay.draw(ctx, fr, pins, Math.max(7f, Math.min(11f, s / 12f)), showNames() ? 0.5f : 0f,
+                    new float[]{s / 2f, s / 2f, s / 2f - 3});
+        }
 
         // North letter on the rim, and the waypoint's distance under the map.
         double theta = rot ? Math.toRadians(180.0 - yaw) : 0;
@@ -237,40 +257,6 @@ public final class WorldMinimapHud extends HudElement {
             }
         }
 
-        // places
-        if (showPlaces()) {
-            for (WorldMapStore.Poi p : WorldMapStore.pois()) {
-                float[] at = toLocal(p.x() + 0.5, p.z() + 0.5, px, pz, zoom, cos, sin);
-                if (Math.hypot(at[0], at[1]) > rad - 4 * k) continue;
-                MapIcons.poi(r, c + at[0], c + at[1], k, p.kind());
-            }
-        }
-        // live events: server markers and the pings the mod already gets (meteors, tears, rushes)
-        String world = WorldMapStore.world();
-        for (GangPing g : GangPingManager.snapshot()) {
-            if (world != null && g.worldName != null && !g.worldName.isEmpty() && !matchesWorld(g.worldName, world)) continue;
-            float[] at = toLocal(g.x, g.z, px, pz, zoom, cos, sin);
-            pin(at, rad - 5 * k);
-            MapIcons.event(r, c + at[0], c + at[1], k, 0xFF000000 | g.colorRgb);
-        }
-        for (WorldMapStore.Marker m : WorldMapStore.markers()) {
-            float[] at = toLocal(m.x() + 0.5, m.z() + 0.5, px, pz, zoom, cos, sin);
-            if (m.kind() == Protocol.WORLDMAP_MARKER_EVENT) {
-                pin(at, rad - 5 * k);
-                MapIcons.event(r, c + at[0], c + at[1], k, 0xFF000000 | m.rgb());
-            } else if (showPlayers()) {
-                if (Math.hypot(at[0], at[1]) > rad - 3 * k) pin(at, rad - 3 * k);
-                MapIcons.dot(r, c + at[0], c + at[1], k, GANG, 2.2f);
-            }
-        }
-        if (showPlayers() && mc.world != null) {
-            for (AbstractClientPlayerEntity p : mc.world.getPlayers()) {
-                if (p == mc.player || p.isInvisible()) continue;
-                float[] at = toLocal(p.getX(), p.getZ(), px, pz, zoom, cos, sin);
-                if (Math.hypot(at[0], at[1]) > rad - 3 * k) continue;
-                MapIcons.dot(r, c + at[0], c + at[1], k, PLAYER, 1.8f);
-            }
-        }
         Waypoints.Waypoint wp = Waypoints.active();
         if (wp != null) {
             float[] at = toLocal(wp.x() + 0.5, wp.z() + 0.5, px, pz, zoom, cos, sin);
