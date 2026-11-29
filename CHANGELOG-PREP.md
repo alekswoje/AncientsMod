@@ -14,6 +14,8 @@
 
 ## Rendering & Visuals
 
+- The mod's screens, settings and HUDs are dressed for **Christmas**: pine green panels with gold trim, crimson buttons and switches, snow on the top edge of every panel, and light snowfall behind menus.
+
 ## UI & Screens
 
 - New **World Map** on **J**: drag to move, scroll to zoom, click anywhere (or on a mine, warp or NPC) to set a waypoint, right click to clear it. Your waypoint shows as a gold beam in the world and an arrow with the distance on the minimap.

@@ -268,7 +268,7 @@ public abstract class WidgetSettingsScreen extends Screen {
 
         // Footer: rule, hint, Done (Done is a drawable child).
         int footY = py + ph - FOOTER_H;
-        GlassRender.rule(ctx, sidebar ? px + SIDEBAR_W + 1 : px + 1, px + pw - 1, footY);
+        GlassRender.rule(ctx, sidebar ? px + SIDEBAR_W + 2 : px + 3, px + pw - 3, footY);
         String hint = searching() && matchCount() == 0 ? "No settings match \"" + searchField.getText().trim() + "\""
                 : "Changes save instantly";
         int hintMax = doneButton.getX() - 8 - paneX;
@@ -298,11 +298,11 @@ public abstract class WidgetSettingsScreen extends Screen {
     }
 
     private void renderSidebar(DrawContext ctx, int mouseX, int mouseY) {
-        ctx.fill(px + 1, py + 1, px + SIDEBAR_W, py + ph - 1, GlassTheme.isLight() ? 0x1A24130A : 0x33000000);
-        GlassRender.vrule(ctx, px + SIDEBAR_W, py + 1, py + ph - 1);
+        ctx.fill(px + 3, py + 3, px + SIDEBAR_W, py + ph - 3, GlassTheme.sidebar());
+        GlassRender.vrule(ctx, px + SIDEBAR_W, py + 3, py + ph - 3);
 
         String brand = this.textRenderer.trimToWidth(this.title.getString(), SIDEBAR_W - 18);
-        ctx.drawText(this.textRenderer, Text.literal(brand), px + 9, py + 10, GlassTheme.ACCENT, true);
+        ctx.drawText(this.textRenderer, Text.literal(brand), px + 9, py + 10, GlassTheme.title(), !GlassTheme.isLight());
 
         boolean searching = searching();
         int y = py + 48;
@@ -347,7 +347,7 @@ public abstract class WidgetSettingsScreen extends Screen {
             GlassRender.rule(ctx, paneX, paneX + paneW, py + 22);
         } else {
             ctx.drawText(this.textRenderer, Text.literal(this.textRenderer.trimToWidth(heading, paneW)), hx, hy,
-                    GlassTheme.ACCENT, true);
+                    GlassTheme.title(), !GlassTheme.isLight());
             if (subtitle != null) {
                 ctx.drawText(this.textRenderer, Text.literal(this.textRenderer.trimToWidth(subtitle.getString(), paneW)),
                         hx, hy + 12, GlassTheme.textMuted(), false);

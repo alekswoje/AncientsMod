@@ -410,13 +410,13 @@ public final class MiningSimScreen extends Screen {
         int left = px + PADDING;
         int innerW = PANEL_W - 2 * PADDING;
         ctx.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(title, innerW)),
-                left, oy + PADDING, GlassTheme.ACCENT, true);
+                left, oy + PADDING, GlassTheme.title(), !GlassTheme.isLight());
         ctx.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(headline(snap), innerW)),
                 left, oy + PADDING + 12, GlassTheme.textMuted(), false);
         if (snap != null) renderTotals(ctx, snap, left, oy + PADDING + 26, innerW);
 
         renderTabs(ctx, mouseX, mouseY);
-        GlassRender.rule(ctx, px + 1, px + PANEL_W - 1, panelY() - 3);
+        GlassRender.rule(ctx, px + 3, px + PANEL_W - 3, panelY() - 3);
 
         switch (tab) {
             case SOURCES -> renderSources(ctx, snap, mouseX, mouseY);
@@ -426,7 +426,7 @@ public final class MiningSimScreen extends Screen {
         }
 
         // Footer rule above the action row.
-        GlassRender.rule(ctx, px + 1, px + PANEL_W - 1, panelY() + panelH());
+        GlassRender.rule(ctx, px + 3, px + PANEL_W - 3, panelY() + panelH());
 
         super.render(ctx, mouseX, mouseY, delta);
     }
@@ -751,7 +751,7 @@ public final class MiningSimScreen extends Screen {
             if (mouseY >= y && mouseY < y + ROW_H && mouseX >= px && mouseX < px + PANEL_W) {
                 GlassRender.row(ctx, px + 6, y, px + PANEL_W - 6, y + ROW_H, true);
             }
-            int nameColor = picked ? GlassTheme.ACCENT : GlassTheme.text();
+            int nameColor = picked ? GlassTheme.accentText() : GlassTheme.text();
             ctx.drawText(textRenderer, Text.literal((picked ? "> " : "  ") + s.label()
                             + "  (" + formatDuration(f.elapsedMs()) + ")"),
                     left, y + 2, nameColor, false);

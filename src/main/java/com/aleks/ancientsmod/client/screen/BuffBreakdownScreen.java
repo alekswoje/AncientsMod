@@ -409,9 +409,9 @@ public final class BuffBreakdownScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         GlassRender.menuBackdrop(ctx, this.width, this.height);
-        // Header: left-aligned ember title with muted meta beside it.
+        // Header: left-aligned title with muted meta beside it.
         String title = "Pickaxe Buffs";
-        ctx.drawText(textRenderer, Text.literal(title), PADDING, PADDING, GlassTheme.ACCENT, true);
+        ctx.drawText(textRenderer, Text.literal(title), PADDING, PADDING, GlassTheme.title(), !GlassTheme.isLight());
         ctx.drawText(textRenderer, Text.literal("Interactive breakdown"),
                 PADDING + textRenderer.getWidth(title) + 6, PADDING, GlassTheme.textMuted(), false);
 
@@ -662,7 +662,7 @@ public final class BuffBreakdownScreen extends Screen {
      * and a bronze hairline rule under the header band. No wash behind the text.
      */
     private void drawPanelHeader(DrawContext ctx, int x, int y, int w, String title, @Nullable String meta) {
-        ctx.drawText(textRenderer, Text.literal(title), x + PADDING, y + 5, GlassTheme.ACCENT, true);
+        ctx.drawText(textRenderer, Text.literal(title), x + PADDING, y + 5, GlassTheme.title(), !GlassTheme.isLight());
         if (meta != null) {
             int metaX = x + PADDING + textRenderer.getWidth(title) + 6;
             int room = (x + w - PADDING) - metaX;
