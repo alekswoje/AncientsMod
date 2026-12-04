@@ -209,11 +209,6 @@ public final class PvTerminalScreen extends ItemTerminalScreen {
     }
 
     @Override
-    protected void sendCursorPlaceInv(int playerInvSlot) {
-        NetworkHandler.sendPvCursorPlaceInv(playerInvSlot);
-    }
-
-    @Override
     protected void sendCursorReturn() {
         NetworkHandler.sendPvCursorReturn();
     }

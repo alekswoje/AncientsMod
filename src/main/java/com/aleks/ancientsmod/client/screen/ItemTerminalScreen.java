@@ -6,6 +6,10 @@ import com.aleks.ancientsmod.client.glass.GlassTextField;
 import com.aleks.ancientsmod.client.glass.GlassTheme;
 import com.aleks.ancientsmod.net.Protocol;
 import com.aleks.ancientsmod.net.payload.PvBundlePayload;
+import com.aleks.ancientsmod.client.FeatureToggles;
+import com.aleks.ancientsmod.client.ItemLockUi;
+import com.aleks.ancientsmod.client.ItemLocks;
+import com.aleks.ancientsmod.client.ServerAllowlist;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -17,6 +21,10 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
+import net.minecraft.screen.PlayerScreenHandler;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -46,17 +54,22 @@ import java.util.Locale;
  *
  * <h2>Interactions (identical across subclasses)</h2>
  * <ul>
- *   <li>L-click tile → extract 1 ({@link Protocol#PV_EXTRACT_ONE}).</li>
- *   <li>R-click tile → extract half ({@link Protocol#PV_EXTRACT_HALF}).</li>
- *   <li>Shift+L-click tile → extract a full stack summed across all of the tile's
- *       source slots/vaults into the inventory ({@link Protocol#PV_EXTRACT_STACK});
- *       repeat to pull the next stack.</li>
- *   <li>L-press inventory slot, drag onto grid, release → deposit that slot
- *       via {@link #sendDeposit(int)} (server picks the destination).</li>
- *   <li>L-press an inventory slot and drag onto another inventory slot → drops
- *       the stack there on release: merges two partial stacks of the same item,
- *       swaps different ones. Same {@link #sendCursorPlaceInv(int)} op a second
- *       click would send, so no server change is needed.</li>
+ *   <li>L-click tile → a full stack onto the cursor, summed across the tile's
+ *       sources ({@link Protocol#PV_EXTRACT_STACK}), like taking a chest slot.</li>
+ *   <li>R-click tile → half of one source stack ({@link Protocol#PV_EXTRACT_HALF}).</li>
+ *   <li>Shift+L-click tile → a full stack straight into the inventory
+ *       ({@link Protocol#PV_EXTRACT_STACK}); repeat to pull the next stack.</li>
+ *   <li>Shift+L-click (or shift-drag over) inventory slots → deposit them via
+ *       {@link #sendDeposit(int)} (server picks the destination).</li>
+ *   <li>Everything else on the inventory strip is vanilla: the screen sends real
+ *       click packets for the player's own inventory handler (sync id 0, the same
+ *       one the E screen uses), so L/R pick up and place, place-one, drag to
+ *       spread (L) or drop one per slot (R), double-click to collect, number keys
+ *       and the offhand key swap, Q / Ctrl+Q throw, and a click outside the panel
+ *       drops the held stack. Item locks are honoured the way the
+ *       {@code HandledScreenItemLockMixin} honours them in vanilla screens.</li>
+ *   <li>Extra: press on a slot, drag to another slot, release → the stack lands
+ *       there (vanilla would leave it on the cursor).</li>
  * </ul>
  *
  * <p>The screen is bundle-driven: after every extract / deposit the server
@@ -139,6 +152,24 @@ public abstract class ItemTerminalScreen extends Screen {
      *  release left the stack stranded on the cursor, so two partial stacks of
      *  the same item could not be merged without closing the terminal first. */
     private int dragOriginSlot = -1;
+
+    // ── Vanilla cursor-drag state (mirrors HandledScreen) ──
+    /** A press with a stack on the cursor arms a drag: moving over slots paints
+     *  them (L spreads evenly, R drops one each); a release without painting is a
+     *  plain click on the slot under the cursor. */
+    private boolean cursorDragging = false;
+    private int dragButton = -1;
+    /** Quick-craft button type: 0 = spread evenly (L), 1 = one per slot (R). */
+    private int dragType = 0;
+    /** Painted slots in Bukkit order (0..8 hotbar, 9..35 main), insertion order. */
+    private final java.util.LinkedHashSet<Integer> dragSlots = new java.util.LinkedHashSet<>();
+    /** Swallow the release that follows a press which already acted (a pickup). */
+    private boolean cancelNextRelease = false;
+    /** Second left press on the same slot → collect matching stacks on release. */
+    private boolean doubleClicking = false;
+    private int lastClickedInvSlot = -1;
+    /** Last mouse position seen by render, for key actions on the hovered slot. */
+    private double lastMouseX = -1, lastMouseY = -1;
 
     /** Slots the player just shift-deposited: kept visually empty until the
      *  server confirms (or a short window lapses). The player inventory is
@@ -608,7 +639,14 @@ public abstract class ItemTerminalScreen extends Screen {
             return true;
         }
 
-        // ── Inventory slot clicks (vanilla-like) ──
+        // A press anywhere but an inventory slot breaks a double-click chain.
+        if (invSlot < 0) lastClickedInvSlot = -1;
+        cursorDragging = false;
+        dragSlots.clear();
+        doubleClicking = false;
+        cancelNextRelease = false;
+
+        // ── Inventory slot clicks (vanilla) ──
         if (invSlot >= 0) {
             defocusSearch();
             // Shift+L → deposit (bulk), and arm a shift-drag so dragging
@@ -625,23 +663,38 @@ public abstract class ItemTerminalScreen extends Screen {
                 shiftDragDeposited.clear();
                 shiftDragDeposited.add(invSlot);
                 ItemStack inSlot = playerInvStack(invSlot);
-                if (inSlot != null && !inSlot.isEmpty()) {
+                if (inSlot != null && !inSlot.isEmpty() && !blockedByLock(invSlot)) {
                     optimisticDeposit(invSlot, inSlot);
+                }
+                cancelNextRelease = true;
+                return true;
+            }
+            if (button == 0 || button == 1) {
+                doubleClicking = doubleClick && button == 0 && lastClickedInvSlot == invSlot;
+                lastClickedInvSlot = invSlot;
+                if (!holdingCursor) {
+                    // Empty cursor: vanilla picks up on the press (L whole, R half).
+                    cancelNextRelease = true;
+                    if (blockedByLock(invSlot)) return true;
+                    vanillaClick(invSlot, button, SlotActionType.PICKUP);
+                    // Lifted a stack → the release may drop it on another slot.
+                    if (!cursorStack().isEmpty()) dragOriginSlot = invSlot;
+                } else {
+                    // Holding: arm a drag; the release decides click vs paint.
+                    armCursorDrag(button);
                 }
                 return true;
             }
-            // Bare L → vanilla slot click: pick up if cursor empty, place/
-            // swap/merge if holding. Predicted locally, server reconciles.
-            if (button == 0) {
-                boolean lifting = cursorStack().isEmpty();
-                predictInvSlotClick(invSlot);
-                sendCursorPlaceInv(invSlot);
-                // The press lifted a stack → arm a drag so the release can drop
-                // it on whatever slot the cursor ends over (see mouseReleased).
-                if (lifting && !cursorStack().isEmpty()) dragOriginSlot = invSlot;
-                return true;
-            }
+            // Hotbar / offhand keys bound to a mouse button swap the hovered slot.
+            if (!holdingCursor && mouseSwapKey(click, invSlot)) return true;
             return super.mouseClicked(click, doubleClick);
+        }
+
+        // ── Outside the panel while holding: the release drops the stack ──
+        if (holdingCursor && (button == 0 || button == 1) && !insidePanel(mx, my)) {
+            defocusSearch();
+            armCursorDrag(button);
+            return true;
         }
 
         // ── Terminal tile clicks ──
@@ -705,10 +758,21 @@ public abstract class ItemTerminalScreen extends Screen {
                     sendExtractItem(ref, Protocol.PV_EXTRACT_STACK, Protocol.PV_TARGET_INV);
                 }
             } else if (button == 0) {
-                // Left-click → one onto the cursor.
-                applyOptimisticGroupExtract(e, 1);
-                predictPickupToCursor(e.rep, 1);
-                sendExtract(ref, Protocol.PV_EXTRACT_ONE, Protocol.PV_TARGET_CURSOR);
+                // Left-click → a full stack onto the cursor, like taking a chest
+                // slot. Stackables pull one stack summed across the tile's
+                // sources (a tile of 3 + 61 in two vaults hands over 64). The
+                // optimistic amount is the ref source's, for the same reason the
+                // Shift+L path uses it: it never overshoots what the server takes.
+                if (maxStack == 1) {
+                    applyOptimisticGroupExtract(e, 1);
+                    predictPickupToCursor(e.rep, 1);
+                    sendExtract(ref, Protocol.PV_EXTRACT_ONE, Protocol.PV_TARGET_CURSOR);
+                } else {
+                    int take = Math.min(maxStack, srcAmt);
+                    applyOptimisticGroupExtract(e, take);
+                    predictPickupToCursor(e.rep, take);
+                    sendExtractItem(ref, Protocol.PV_EXTRACT_STACK, Protocol.PV_TARGET_CURSOR);
+                }
             } else {
                 return super.mouseClicked(click, doubleClick);
             }
@@ -754,40 +818,125 @@ public abstract class ItemTerminalScreen extends Screen {
         }
     }
 
-    /** Optimistic vanilla left-click-on-slot: mirrors the server's
-     *  pickup/place/merge/swap so the move shows instantly. */
-    private void predictInvSlotClick(int slot) {
-        ItemStack cursor = cursorStack();
-        ItemStack inSlot = playerInvStack(slot);
-        boolean cursorEmpty = cursor.isEmpty();
-        boolean slotEmpty = (inSlot == null || inSlot.isEmpty());
-        if (cursorEmpty && slotEmpty) return;
+    // ── Vanilla inventory clicks ─────────────────────────────────────────────
+    //
+    // The terminal is a plain Screen, so the player's own PlayerScreenHandler
+    // (sync id 0) stays current on both sides, exactly as when the E screen is
+    // open. Clicks on the inventory strip go out as real vanilla click packets
+    // against it: the client predicts them with the vanilla handler code and the
+    // server runs its own vanilla click logic (plus every InventoryClickEvent
+    // guard the E screen gets). The cursor stack the PV/cell extracts put down
+    // lives on that same handler, so the two mix freely.
 
-        if (cursorEmpty) {
-            setClientCursor(inSlot.copy());
-            setClientInvSlot(slot, ItemStack.EMPTY);
-        } else if (slotEmpty) {
-            setClientInvSlot(slot, cursor.copy());
-            setClientCursor(ItemStack.EMPTY);
-        } else if (ItemStack.areItemsAndComponentsEqual(inSlot, cursor)) {
-            int space = inSlot.getMaxCount() - inSlot.getCount();
-            int move = Math.min(space, cursor.getCount());
-            if (move <= 0) return;
-            ItemStack newSlot = inSlot.copy();
-            newSlot.setCount(inSlot.getCount() + move);
-            setClientInvSlot(slot, newSlot);
-            int leftover = cursor.getCount() - move;
-            if (leftover <= 0) {
-                setClientCursor(ItemStack.EMPTY);
-            } else {
-                ItemStack c = cursor.copy();
-                c.setCount(leftover);
-                setClientCursor(c);
-            }
-        } else {
-            setClientInvSlot(slot, cursor.copy());
-            setClientCursor(inSlot.copy());
+    /** Bukkit player-inv index (0..8 hotbar, 9..35 main) → PlayerScreenHandler slot id. */
+    private static int handlerSlotId(int invSlot) {
+        return invSlot < 9 ? PlayerScreenHandler.HOTBAR_START + invSlot : invSlot;
+    }
+
+    private static Slot handlerSlot(int invSlot) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return null;
+        return mc.player.playerScreenHandler.getSlot(handlerSlotId(invSlot));
+    }
+
+    /** Send a vanilla click on the player's own inventory handler. {@code invSlot}
+     *  &lt; 0 targets the outside-the-window slot (-999). */
+    private static void vanillaClick(int invSlot, int button, SlotActionType type) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.interactionManager == null) return;
+        // Only while the player's own handler is current (it is whenever no
+        // server container is open); clickSlot would drop it otherwise anyway.
+        if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) return;
+        int slotId = invSlot < 0 ? ScreenHandler.EMPTY_SPACE_SLOT_INDEX : handlerSlotId(invSlot);
+        mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slotId, button, type, mc.player);
+    }
+
+    private void armCursorDrag(int button) {
+        cursorDragging = true;
+        dragButton = button;
+        dragType = button == 1 ? 1 : 0;
+        dragSlots.clear();
+    }
+
+    /** Whether a slot can take part of the held stack in a drag (vanilla's test). */
+    private static boolean canPaint(int invSlot, ItemStack cursor) {
+        Slot slot = handlerSlot(invSlot);
+        return slot != null && ScreenHandler.canInsertItemIntoSlot(slot, cursor, true) && slot.canInsert(cursor);
+    }
+
+    /** What a painted slot would hold after the drag, or -1 if it can't take any. */
+    private int paintedCount(int invSlot, ItemStack cursor) {
+        Slot slot = handlerSlot(invSlot);
+        if (slot == null || dragSlots.isEmpty()) return -1;
+        int cap = Math.min(cursor.getMaxCount(), slot.getMaxItemCount(cursor));
+        int have = slot.getStack().isEmpty() ? 0 : slot.getStack().getCount();
+        int each = dragType == 1 ? 1 : cursor.getCount() / dragSlots.size();
+        return Math.min(each + have, cap);
+    }
+
+    /** What stays on the cursor if the current paint is released (vanilla's remainder). */
+    private int dragRemainder(ItemStack cursor) {
+        int rem = cursor.getCount();
+        for (int s : dragSlots) {
+            Slot slot = handlerSlot(s);
+            if (slot == null) continue;
+            int have = slot.getStack().isEmpty() ? 0 : slot.getStack().getCount();
+            int after = paintedCount(s, cursor);
+            if (after >= 0) rem -= after - have;
         }
+        return Math.max(0, rem);
+    }
+
+    private static boolean itemLocksActive() {
+        return ServerAllowlist.isAllowed() && FeatureToggles.isItemLockEnabled();
+    }
+
+    private static boolean isLockedSlot(int invSlot) {
+        return itemLocksActive() && invSlot >= 0 && invSlot <= 40 && ItemLocks.isLocked(invSlot);
+    }
+
+    /** A locked slot is read-only, as in vanilla screens: say so and refuse. */
+    private static boolean blockedByLock(int invSlot) {
+        if (!isLockedSlot(invSlot)) return false;
+        ItemLockUi.notifyBlocked("locked " + ItemLockUi.describeSlot(invSlot));
+        return true;
+    }
+
+    /** Double-click collect would also drain a locked stack of the held item. */
+    private static boolean pickupAllHitsLock(ItemStack cursor) {
+        if (!itemLocksActive() || cursor.isEmpty()) return false;
+        for (int s = 0; s < 36; s++) {
+            if (!ItemLocks.isLocked(s)) continue;
+            ItemStack st = playerInvStack(s);
+            if (!st.isEmpty() && ItemStack.areItemsEqual(st, cursor)) {
+                ItemLockUi.notifyBlocked("locked stack of the same item");
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Number-row / offhand swap with the hovered slot (vanilla SWAP). */
+    private static boolean swapWith(int invSlot, int sourceButton) {
+        if (blockedByLock(sourceButton) || blockedByLock(invSlot)) return true;
+        vanillaClick(invSlot, sourceButton, SlotActionType.SWAP);
+        return true;
+    }
+
+    private static boolean mouseSwapKey(Click click, int invSlot) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.options == null) return false;
+        if (mc.options.swapHandsKey.matchesMouse(click)) return swapWith(invSlot, 40);
+        for (int i = 0; i < 9; i++) {
+            if (mc.options.hotbarKeys[i].matchesMouse(click)) return swapWith(invSlot, i);
+        }
+        return false;
+    }
+
+    private boolean insidePanel(double mx, double my) {
+        int px = (this.width - panelWidth()) / 2;
+        int py = (this.height - panelHeight()) / 2;
+        return mx >= px && mx < px + panelWidth() && my >= py && my < py + panelHeight();
     }
 
     private void defocusSearch() {
@@ -857,6 +1006,17 @@ public abstract class ItemTerminalScreen extends Screen {
                 return true;
             }
         }
+        // Holding a stack with the drag button down → paint slots (vanilla).
+        if (cursorDragging && click.button() == dragButton) {
+            int s = invSlotUnderCursor(click.x(), click.y());
+            ItemStack cursor = cursorStack();
+            if (s >= 0 && !dragSlots.contains(s) && !cursor.isEmpty()
+                    && cursor.getCount() > dragSlots.size()
+                    && canPaint(s, cursor) && !isLockedSlot(s)) {
+                dragSlots.add(s);
+            }
+            return true;
+        }
         return super.mouseDragged(click, offsetX, offsetY);
     }
 
@@ -866,26 +1026,79 @@ public abstract class ItemTerminalScreen extends Screen {
             scrollbar.release();
             return true;
         }
-        // Click-and-drag move inside the inventory strip: the bare left-press
-        // lifted the stack (mouseClicked), and this release drops it on the slot
-        // the cursor ended over — place, merge or swap, exactly as a second
-        // click there would. Releasing back on the origin slot keeps it on the
-        // cursor, matching vanilla's pick-up-and-hold.
+        int target = invSlotUnderCursor(click.x(), click.y());
+        int button = click.button();
+
+        if (shiftDragging && button == 0) {
+            shiftDragging = false;
+            shiftDragDeposited.clear();
+            cancelNextRelease = false;
+            return true;
+        }
+
+        // Second left press on the same slot → collect every matching stack
+        // onto the cursor (vanilla PICKUP_ALL).
+        if (doubleClicking && target >= 0 && button == 0) {
+            doubleClicking = false;
+            cursorDragging = false;
+            dragSlots.clear();
+            if (!pickupAllHitsLock(cursorStack()) && !blockedByLock(target)) {
+                vanillaClick(target, 0, SlotActionType.PICKUP_ALL);
+            }
+            return true;
+        }
+        doubleClicking = false;
+
+        // Press-drag-release move: the press lifted the stack, and releasing over
+        // a different slot drops it there (place, merge or swap, as a click there
+        // would). Releasing on the origin keeps it on the cursor, like vanilla.
         if (dragOriginSlot >= 0) {
             int origin = dragOriginSlot;
             dragOriginSlot = -1;
-            if (click.button() == 0) {
-                int target = invSlotUnderCursor(click.x(), click.y());
-                if (target >= 0 && target != origin && !cursorStack().isEmpty()) {
-                    predictInvSlotClick(target);
-                    sendCursorPlaceInv(target);
+            if (target >= 0 && target != origin && !cursorStack().isEmpty()) {
+                cancelNextRelease = false;
+                if (!blockedByLock(target)) vanillaClick(target, 0, SlotActionType.PICKUP);
+                return true;
+            }
+        }
+
+        if (cursorDragging && dragButton != button) {
+            // A second button joined mid-drag: vanilla abandons the drag.
+            cursorDragging = false;
+            dragSlots.clear();
+            cancelNextRelease = true;
+            return true;
+        }
+        if (cancelNextRelease) {
+            cancelNextRelease = false;
+            return true;
+        }
+
+        if (cursorDragging) {
+            cursorDragging = false;
+            if (!dragSlots.isEmpty()) {
+                // Painted: spread (L) or one each (R) over the painted slots.
+                vanillaClick(-1, ScreenHandler.packQuickCraftData(0, dragType), SlotActionType.QUICK_CRAFT);
+                for (int s : dragSlots) {
+                    vanillaClick(s, ScreenHandler.packQuickCraftData(1, dragType), SlotActionType.QUICK_CRAFT);
+                }
+                vanillaClick(-1, ScreenHandler.packQuickCraftData(2, dragType), SlotActionType.QUICK_CRAFT);
+                dragSlots.clear();
+                return true;
+            }
+            if (!cursorStack().isEmpty()) {
+                if (target >= 0) {
+                    // Plain click while holding: L places all / merges / swaps,
+                    // R places one.
+                    if (!blockedByLock(target)) vanillaClick(target, button, SlotActionType.PICKUP);
+                    return true;
+                }
+                if (!insidePanel(click.x(), click.y())) {
+                    // Outside the window: L drops the stack, R drops one.
+                    vanillaClick(-1, button, SlotActionType.PICKUP);
                     return true;
                 }
             }
-        }
-        if (shiftDragging && click.button() == 0) {
-            shiftDragging = false;
-            shiftDragDeposited.clear();
             return true;
         }
         return super.mouseReleased(click);
@@ -913,8 +1126,28 @@ public abstract class ItemTerminalScreen extends Screen {
                 this.close();
                 return true;
             }
+            if (inventoryKeyAction(mc, input)) return true;
         }
         return super.keyPressed(input);
+    }
+
+    /** Vanilla key actions on the hovered inventory slot: number keys and the
+     *  offhand key swap (empty cursor only), Q throws one, Ctrl+Q the stack. */
+    private boolean inventoryKeyAction(MinecraftClient mc, KeyInput input) {
+        if (mc == null || mc.options == null) return false;
+        int slot = invSlotUnderCursor(lastMouseX, lastMouseY);
+        if (slot < 0) return false;
+        if (cursorStack().isEmpty()) {
+            if (mc.options.swapHandsKey.matchesKey(input)) return swapWith(slot, 40);
+            for (int i = 0; i < 9; i++) {
+                if (mc.options.hotbarKeys[i].matchesKey(input)) return swapWith(slot, i);
+            }
+        }
+        if (mc.options.dropKey.matchesKey(input) && !playerInvStack(slot).isEmpty()) {
+            if (!blockedByLock(slot)) vanillaClick(slot, input.hasCtrl() ? 1 : 0, SlotActionType.THROW);
+            return true;
+        }
+        return false;
     }
 
     private static boolean isShiftDown() {
@@ -976,6 +1209,8 @@ public abstract class ItemTerminalScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         hoverTooltip = null;
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
         long now = System.currentTimeMillis();
 
         // Re-hide any just-deposited slot the server briefly re-asserted, before
@@ -1095,9 +1330,19 @@ public abstract class ItemTerminalScreen extends Screen {
         ItemStack cursor = cursorStack();
         boolean holding = !cursor.isEmpty();
         if (holding) {
-            ctx.drawItem(cursor, (int) (mouseX - 8), (int) (mouseY - 8));
-            if (cursor.getCount() > 1) {
-                ctx.drawStackOverlay(this.textRenderer, cursor, (int) (mouseX - 8), (int) (mouseY - 8));
+            // Mid-paint the cursor shows what will be left over, as in vanilla.
+            ItemStack shown = cursor;
+            String amountText = null;
+            if (cursorDragging && dragSlots.size() > 1) {
+                shown = cursor.copyWithCount(dragRemainder(cursor));
+                if (shown.isEmpty()) {
+                    shown = cursor.copyWithCount(1);
+                    amountText = Formatting.YELLOW + "0";
+                }
+            }
+            ctx.drawItem(shown, (int) (mouseX - 8), (int) (mouseY - 8));
+            if (amountText != null || shown.getCount() > 1) {
+                ctx.drawStackOverlay(this.textRenderer, shown, (int) (mouseX - 8), (int) (mouseY - 8), amountText);
             }
         }
 
@@ -1180,6 +1425,22 @@ public abstract class ItemTerminalScreen extends Screen {
         GlassRender.slot(ctx, sx, sy, sx + INV_SLOT_PX, sy + INV_SLOT_PX);
 
         ItemStack stack = playerInvStack(slotIndex);
+        // Painting a held stack over several slots: preview what each will hold.
+        ItemStack cursor = cursorStack();
+        if (cursorDragging && dragSlots.size() > 1 && dragSlots.contains(slotIndex) && !cursor.isEmpty()) {
+            int after = paintedCount(slotIndex, cursor);
+            if (after > 0) {
+                ctx.fill(sx + 1, sy + 1, sx + INV_SLOT_PX - 1, sy + INV_SLOT_PX - 1, 0x80FFFFFF);
+                ItemStack preview = cursor.copyWithCount(after);
+                // Yellow count when the slot caps out, as vanilla marks it.
+                int have = stack.isEmpty() ? 0 : stack.getCount();
+                int each = dragType == 1 ? 1 : cursor.getCount() / dragSlots.size();
+                ctx.drawItem(preview, sx + 1, sy + 1);
+                ctx.drawStackOverlay(this.textRenderer, preview, sx + 1, sy + 1,
+                        each + have > after ? Formatting.YELLOW.toString() + after : null);
+                return;
+            }
+        }
         if (stack != null && !stack.isEmpty()) {
             ctx.drawItem(stack, sx + 1, sy + 1);
             if (stack.getCount() > 1) {
@@ -1301,9 +1562,6 @@ public abstract class ItemTerminalScreen extends Screen {
 
     /** Transport: deposit the given player-inventory slot (Bukkit 0..35). */
     protected abstract void sendDeposit(int playerInvSlot);
-
-    /** Transport: vanilla-semantics cursor ↔ player-inv slot click. */
-    protected abstract void sendCursorPlaceInv(int playerInvSlot);
 
     /** Transport: return the cursor stack to its origin store. */
     protected abstract void sendCursorReturn();

@@ -209,11 +209,6 @@ public final class CellTerminalScreen extends ItemTerminalScreen {
     }
 
     @Override
-    protected void sendCursorPlaceInv(int playerInvSlot) {
-        NetworkHandler.sendCellTermCursorPlaceInv(playerInvSlot);
-    }
-
-    @Override
     protected void sendCursorReturn() {
         NetworkHandler.sendCellTermCursorReturn();
     }
