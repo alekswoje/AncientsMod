@@ -29,6 +29,14 @@ public final class SettingsScreen extends WidgetSettingsScreen {
         return Math.min(260, this.width - 150);
     }
 
+    /** Edit HUD positions sits at the bottom of the sidebar, reachable from any category. */
+    @Override
+    protected com.aleks.ancientsmod.client.glass.GlassButton sidebarFooterButton(int x, int y, int w, int h) {
+        return new com.aleks.ancientsmod.client.glass.GlassButton(x, y, w, h, Text.literal("Edit HUD positions"), () -> {
+            if (this.client != null) this.client.setScreen(new HudEditScreen(this));
+        });
+    }
+
     @Override
     protected boolean useSidebar() {
         return true;
@@ -66,17 +74,14 @@ public final class SettingsScreen extends WidgetSettingsScreen {
                 FeatureToggles::isArmorDurabilityHudEnabled, FeatureToggles::setArmorDurabilityHud);
         addToggle("Clock HUD",
                 FeatureToggles::isClockHudEnabled, FeatureToggles::setClockHud);
-        addToggle("Expedition minimap",
-                FeatureToggles::isExpeditionMinimapEnabled, FeatureToggles::setExpeditionMinimap);
+        addToggle("Minimap",
+                FeatureToggles::isWorldMinimapEnabled, FeatureToggles::setWorldMinimap);
         addToggle("Saturation on hunger bar",
                 FeatureToggles::isSaturationOverlayEnabled, FeatureToggles::setSaturationOverlay);
         addToggle("Low fire overlay",
                 FeatureToggles::isLowFireEnabled, FeatureToggles::setLowFire);
         addToggle("Meteorite count on block",
                 FeatureToggles::isMeteoriteHudEnabled, FeatureToggles::setMeteoriteHud);
-        addAction("Edit HUD positions", () -> {
-            if (this.client != null) this.client.setScreen(new HudEditScreen(this));
-        });
 
         addSection("Item display");
         addToggle("Amount on currency items",

@@ -10,9 +10,15 @@
 
 ## HUDs
 
+- New **Minimap**: a painted Christmas map of the world around you, preloaded by the server so there is nothing to explore. Mines show their ore and NPCs an icon of what they do, with name tags; it also shows live events, your gang anywhere in the world, players near you, N/E/S/W and your coordinates. Underground and in Calcite Caverns it shows a slice at your height. In an Expedition the same minimap shows the Expedition map, so there is one minimap setting. Turn it on or off with **M** and move or resize it in the HUD editor.
+
 ## Rendering & Visuals
 
+- The mod's screens and settings are dressed for **Christmas**: pine green panels with a gold frame, crimson buttons, snowball switches, snow drifts with icicles along the top of each menu, and light snowfall behind menus. HUDs get a quieter pine and gold look so they don't distract while you play.
+
 ## UI & Screens
+
+- New **World Map** on **J**: drag to move, scroll to zoom, click anywhere (or on a mine, warp or NPC) to set a waypoint, right click to clear it. Your waypoint shows as a gold beam in the world and an arrow with the distance on the minimap.
 
 - The **Hunter tree** screen only draws what is on screen, so a big tree no longer lags when you pan or zoom.
 - New **Hunter tree** icons: notables show what they do (a flame for Ignite, a blood drop for Bleed, a shield for Armour and so on), and damage over time nodes get their own icon.

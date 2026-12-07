@@ -1171,7 +1171,7 @@ public abstract class ItemTerminalScreen extends Screen {
         GlassRender.menuBackdrop(ctx, this.width, this.height);
         GlassRender.panel(ctx, panelX, panelY, panelW, panelH);
 
-        // Header: ember title, muted meta beside it, bronze rule underneath.
+        // Header: title, muted meta beside it, bronze rule underneath.
         int pad = PANEL_PADDING;
         int ty = panelY + 9;
         int rightEdge = panelX + panelW - pad;
@@ -1186,7 +1186,7 @@ public abstract class ItemTerminalScreen extends Screen {
         int titleMax = rightEdge - (panelX + pad) - (warn == null ? 0 : warnW + 10);
         Text title = titleText();
         int titleW = this.textRenderer.getWidth(title);
-        ctx.drawText(this.textRenderer, title, panelX + pad, ty, GlassTheme.ACCENT, true);
+        ctx.drawText(this.textRenderer, title, panelX + pad, ty, GlassTheme.title(), !GlassTheme.isLight());
 
         int totalOccupied = occupiedSlots();
         int totalCapacity = capacitySlots();

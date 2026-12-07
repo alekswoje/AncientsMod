@@ -110,6 +110,12 @@ public final class GangPingRenderer {
                     ping.colorRgb, alpha, now);
         }
 
+        var wp = com.aleks.ancientsmod.client.map.Waypoints.active();
+        if (wp != null) {
+            renderBeamAt(matrices, provider, camPos, wp.x() + 0.5, wp.y(), wp.z() + 0.5,
+                    com.aleks.ancientsmod.client.map.Waypoints.COLOR, 0.85f, now);
+        }
+
         if (GangPingInput.isPreviewActive()) {
             Vec3d target = GangPingInput.computeLiveTarget(client, tickDelta);
             if (target != null) {

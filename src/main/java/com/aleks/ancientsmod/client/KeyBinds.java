@@ -76,6 +76,14 @@ public final class KeyBinds {
             KeyBinding.Category.MISC
     );
 
+    /** Open the full-screen world map. Default J. */
+    public static final KeyBinding OPEN_WORLD_MAP = new KeyBinding(
+            "key.ancientsmod.openWorldMap",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_J,
+            KeyBinding.Category.MISC
+    );
+
     /** Send /bugreport: the mod screenshots the world and the server opens the report
      *  dialog with the screenshot toggle. Unbound by default. */
     public static final KeyBinding REPORT_BUG = new KeyBinding(
@@ -98,6 +106,7 @@ public final class KeyBinds {
         KeyBindingHelper.registerKeyBinding(ZOOM);
         KeyBindingHelper.registerKeyBinding(TOGGLE_EXPEDITION_MAP);
         KeyBindingHelper.registerKeyBinding(REPORT_BUG);
+        KeyBindingHelper.registerKeyBinding(OPEN_WORLD_MAP);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_SETTINGS.wasPressed()) {
@@ -107,9 +116,15 @@ public final class KeyBinds {
             }
             while (TOGGLE_EXPEDITION_MAP.wasPressed()) {
                 if (!ServerAllowlist.isAllowed() || client.player == null) continue;
-                boolean on = !FeatureToggles.isExpeditionMinimapEnabled();
-                FeatureToggles.setExpeditionMinimap(on);
-                client.player.sendMessage(net.minecraft.text.Text.literal("Expedition map " + (on ? "shown" : "hidden")), true);
+                // one minimap: the world map, or the Expedition map while in a run
+                boolean on = !FeatureToggles.isWorldMinimapEnabled();
+                FeatureToggles.setWorldMinimap(on);
+                client.player.sendMessage(net.minecraft.text.Text.literal("Minimap " + (on ? "shown" : "hidden")), true);
+            }
+            while (OPEN_WORLD_MAP.wasPressed()) {
+                if (client.currentScreen == null && ServerAllowlist.isAllowed() && client.player != null) {
+                    client.setScreen(new com.aleks.ancientsmod.client.map.WorldMapScreen());
+                }
             }
             while (REPORT_BUG.wasPressed()) {
                 // Same path as typing it: BugReportShot arms on the outgoing command.

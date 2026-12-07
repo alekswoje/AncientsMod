@@ -45,7 +45,7 @@ class JewelPayloadTest {
 
     @Test
     void thisClientAdvertisesTheFifthSocket() {
-        assertEquals(13, Protocol.PROTOCOL_MINOR);
+        assertTrue(Protocol.PROTOCOL_MINOR >= 13, "the fifth socket needs minor 13 or later");
         assertEquals(5, Protocol.MAX_JEWEL_SLOTS);
         assertEquals(4, Protocol.PRESTIGE_JEWEL_SLOTS);
         assertEquals(3, Protocol.LEGACY_MAX_JEWEL_SLOTS);
