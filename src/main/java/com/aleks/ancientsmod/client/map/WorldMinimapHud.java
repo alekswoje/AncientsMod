@@ -44,6 +44,8 @@ public final class WorldMinimapHud extends HudElement {
     /** Blocks per GUI pixel at zoom 100: far out on the surface, close underground so the slice fills it. */
     private static final float BASE_BLOCKS_PER_PX = 10.0f;
     private static final float CAVE_BLOCKS_PER_PX = 1.0f;
+    /** Boss Hub and boss arenas are small builds in a void: at the surface zoom they are a few pixels wide. */
+    private static final float SMALL_WORLD_BLOCKS_PER_PX = 1.25f;
     public static final String KEY_NAMES = "names";
     private static final int MAX_RES = 384;
     private static final Identifier TEXTURE = Identifier.of("ancientsmod", "dynamic/world_minimap");
@@ -92,9 +94,19 @@ public final class WorldMinimapHud extends HudElement {
 
     boolean showNames() { return HudSettings.getBoolean(id(), KEY_NAMES, true); }
 
+    /** Worlds that are one small build (the Boss Hub and every boss arena), drawn close up. */
+    public static boolean smallWorld() {
+        String w = WorldMapStore.world();
+        if (w == null) return false;
+        int slash = w.lastIndexOf('/');
+        if (slash >= 0) w = w.substring(slash + 1);
+        return w.startsWith("boss_");
+    }
+
     public float blocksPerPx() {
         int pct = Math.max(25, Math.min(400, HudSettings.getInt(id(), KEY_ZOOM, 100)));
-        return (CaveSlice.closeView() ? CAVE_BLOCKS_PER_PX : BASE_BLOCKS_PER_PX) * 100f / pct;
+        float base = CaveSlice.closeView() ? CAVE_BLOCKS_PER_PX : smallWorld() ? SMALL_WORLD_BLOCKS_PER_PX : BASE_BLOCKS_PER_PX;
+        return base * 100f / pct;
     }
 
     @Override public Screen openSettings(Screen parent) {

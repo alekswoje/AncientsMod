@@ -35,8 +35,10 @@ public final class WorldMapScreen extends Screen {
     private static final int FRAME = WorldMinimapHud.GOLD_DARK;
 
     private double camX, camZ;
-    /** Blocks per GUI px; remembered between openings. Starts far out. */
-    private static float bpp = 12f;
+    /** Blocks per GUI px; remembered between openings, apart for the small boss worlds. Starts far out. */
+    private static float surfaceBpp = 12f, smallBpp = 1f;
+    private final boolean small = WorldMinimapHud.smallWorld();
+    private float bpp = small ? smallBpp : surfaceBpp;
     private double pressX, pressY;
     private boolean dragging;
     private String hoverLabel;
@@ -55,6 +57,7 @@ public final class WorldMapScreen extends Screen {
             camX = mc.player.getX();
             camZ = mc.player.getZ();
         }
+
     }
 
     @Override public boolean shouldPause() { return false; }
@@ -343,6 +346,7 @@ public final class WorldMapScreen extends Screen {
         double wx = toWorldX(mouseX), wz = toWorldZ(mouseY);
         float next = (float) (bpp * Math.pow(0.8, verticalAmount));
         bpp = Math.max(MIN_BPP, Math.min(MAX_BPP, next));
+        if (small) smallBpp = bpp; else surfaceBpp = bpp;
         // keep the point under the cursor still
         camX = wx - (mouseX - width / 2.0) * bpp;
         camZ = wz - (mouseY - height / 2.0) * bpp;
