@@ -113,7 +113,7 @@ public final class SettingsScreen extends WidgetSettingsScreen {
                 FeatureToggles::isExcavationEffectsEnabled, FeatureToggles::setExcavationEffects);
         addToggle("Mining rush pings",
                 FeatureToggles::isMiningRushPingsEnabled, FeatureToggles::setMiningRushPings);
-        addToggle("Erebus tear pings",
+        addToggle("Tear and breach beams",
                 FeatureToggles::isTearPingsEnabled, FeatureToggles::setTearPings);
         addToggle("Rift texture pack",
                 FeatureToggles::isRiftTexturePackEnabled, FeatureToggles::setRiftTexturePack);
