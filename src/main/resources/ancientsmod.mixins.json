@@ -19,6 +19,7 @@
     "client.HandledScreenLockKeyMixin",
     "client.HandledScreenSlotOverlayMixin",
     "client.HandledScreenTooltipSuppressMixin",
+    "client.HandledScreenDragTargetTooltipMixin",
     "client.HoveredTooltipPositionerMixin",
     "client.InGameOverlayRendererLowFireMixin",
     "client.LivingEntityRendererMixin",

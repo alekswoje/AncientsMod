@@ -11,13 +11,16 @@ import net.minecraft.text.TextColor;
 import net.minecraft.util.Formatting;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Hides the grey roll ranges on rolled items ("+4.7 to maximum Life (4-6)") unless Alt is held,
- * the way Path of Exile shows them on Alt.
+ * the way Path of Exile shows them on Alt. With Alt held each range also gets the roll's place
+ * in it, "(4-6) [85%]".
  *
  * <p>The server always writes the ranges into the lore, so players without the mod keep seeing
  * them. Only a grey run that is nothing but ranges ({@code (4-6)}, {@code (10-20, 2-4)}) is
@@ -30,25 +33,99 @@ public final class RollRanges {
     private static final String RANGE = NUM + "\\s*-\\s*" + NUM;
     private static final Pattern RANGES = Pattern.compile("\\s*\\(" + RANGE + "(?:,\\s*" + RANGE + ")*\\)");
 
+    private static final Pattern ONE_RANGE = Pattern.compile("(\\d+(?:\\.\\d+)?)%?\\s*-\\s*(\\d+(?:\\.\\d+)?)%?");
+    private static final Pattern NUMBER = Pattern.compile("\\d+(?:\\.\\d+)?");
+    private static final Pattern TAGS = Pattern.compile("\\[[^\\]]*\\]");
+
     private static final TextColor GRAY = TextColor.fromFormatting(Formatting.GRAY);
     private static final TextColor DARK_GRAY = TextColor.fromFormatting(Formatting.DARK_GRAY);
 
     public static void register() {
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (!ServerAllowlist.isAllowed()) return;
-            if (isAltDown()) return;
+            boolean alt = isAltDown();
             for (int i = 1; i < lines.size(); i++) {
-                Text stripped = strip(lines.get(i));
-                if (stripped != null) lines.set(i, stripped);
+                Text changed = alt ? withPercents(lines.get(i)) : strip(lines.get(i));
+                if (changed != null) lines.set(i, changed);
             }
         });
     }
 
-    /** The line without its range runs, or the line itself when Alt is held. */
+    /** The line without its range runs, or with each range's roll % when Alt is held. */
     public static Text unlessAlt(Text line) {
-        if (isAltDown()) return line;
-        Text stripped = strip(line);
-        return stripped != null ? stripped : line;
+        Text changed = isAltDown() ? withPercents(line) : strip(line);
+        return changed != null ? changed : line;
+    }
+
+    /**
+     * The line with a coloured "[85%]" after each range run: where the rolled number sits in
+     * its range, 0% at the bottom, 100% at the top. Null when the line has no range, or no
+     * number in front of a range falls inside it.
+     *
+     * <p>The rolled number is the first one before the range that lies inside it, skipping
+     * bracket tags such as "[T3]", so "5% more Damage to enemies below 30% Life (4-6)" reads
+     * the 5 and not the 30. A run with several ranges ("(10-20, 2-4)") takes one number per
+     * range, in order.
+     */
+    static Text withPercents(Text line) {
+        boolean[] changed = {false};
+        StringBuilder before = new StringBuilder();
+        MutableText out = Text.empty();
+        line.visit((style, str) -> {
+            if (str.isEmpty()) return Optional.empty();
+            out.append(Text.literal(str).setStyle(style));
+            if (isGrey(style)) {
+                Matcher runs = RANGES.matcher(str);
+                while (runs.find()) {
+                    String prefix = before + str.substring(0, runs.start());
+                    Text tag = percentTag(prefix, runs.group());
+                    if (tag != null) {
+                        out.append(tag);
+                        changed[0] = true;
+                    }
+                }
+            }
+            before.append(str);
+            return Optional.empty();
+        }, Style.EMPTY);
+        return changed[0] ? out : null;
+    }
+
+    private static Text percentTag(String prefix, String rangeRun) {
+        List<Double> numbers = new ArrayList<>();
+        Matcher n = NUMBER.matcher(TAGS.matcher(prefix).replaceAll(" "));
+        while (n.find()) numbers.add(Double.parseDouble(n.group()));
+        MutableText tag = Text.empty();
+        int next = 0;
+        boolean any = false;
+        Matcher r = ONE_RANGE.matcher(rangeRun);
+        while (r.find()) {
+            double lo = Double.parseDouble(r.group(1));
+            double hi = Double.parseDouble(r.group(2));
+            if (hi <= lo) continue;
+            double slack = (hi - lo) * 0.05 + 0.01;
+            Integer pct = null;
+            while (next < numbers.size()) {
+                double v = numbers.get(next++);
+                if (v >= lo - slack && v <= hi + slack) {
+                    pct = (int) Math.round(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100);
+                    break;
+                }
+            }
+            if (pct == null) continue;
+            tag.append(Text.literal(any ? "/" : " [").formatted(Formatting.DARK_GRAY));
+            tag.append(Text.literal(pct + "%").formatted(percentColor(pct)));
+            any = true;
+        }
+        if (!any) return null;
+        return tag.append(Text.literal("]").formatted(Formatting.DARK_GRAY));
+    }
+
+    private static Formatting percentColor(int pct) {
+        if (pct >= 90) return Formatting.GOLD;
+        if (pct >= 67) return Formatting.GREEN;
+        if (pct >= 34) return Formatting.YELLOW;
+        return Formatting.RED;
     }
 
     /** The line without its range runs, or null when it has none. */

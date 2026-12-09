@@ -30,6 +30,8 @@
 - The **PV terminal** and **cell terminal** inventory works like a normal Minecraft inventory: right click places one, drag spreads a stack (or one per slot with right click), double click collects, number keys and the offhand key swap, Q throws, and clicking outside the window drops what you hold.
 - Left clicking an item in the **PV terminal** or **cell terminal** now picks up a full stack, the way a chest slot does. Right click still takes half.
 - The **jewel sockets** beside your inventory and the jewel HUD put locked sockets at the bottom, and an inactive jewel (for example after taking off Plouton's Girdle) is tinted red.
+- Holding **Alt** over a jewel or rolled item now shows where each roll sits in its range, after the range: red is a low roll, yellow middling, green high, gold near the top.
+- Carrying an item you drag onto other items (an orb, a Truing Stone, Hecatomb Knucklebones, a book) no longer hides the tooltip of the item under your cursor, so you can read the jewel or gear before you use it.
 
 ## Input & Keybinds
 - Holding right click (or left click) through a teleport into another world, like a Keyring auto-restart, keeps it held, so a wand keeps casting without letting go and pressing again.
