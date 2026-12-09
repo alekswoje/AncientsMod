@@ -70,5 +70,15 @@ public record JewelSlotsPayload(List<Slot> slots) {
 
         public boolean isLocked() { return state == Protocol.JEWEL_STATE_LOCKED; }
         public boolean isFilled() { return state == Protocol.JEWEL_STATE_FILLED; }
+
+        /**
+         * A filled socket whose jewel does nothing right now: its socket's source is gone (Plouton's
+         * Girdle taken off) or it is a second copy past a unique's limit. The server marks both by
+         * putting a red "Inactive: ..." line first, so no protocol field is needed.
+         */
+        public boolean isInactive() {
+            if (!isFilled() || statLines.isEmpty()) return false;
+            return statLines.get(0).replaceAll("§.", "").startsWith("Inactive:");
+        }
     }
 }

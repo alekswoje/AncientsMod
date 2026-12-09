@@ -33,7 +33,7 @@ public final class JewelState {
      * Socket indexes in the order they are drawn, top to bottom. An open (or filled) setting
      * socket is drawn second, right under socket 1, so the sockets a player can use sit together
      * at the top; the rest follow by index (Map 6: 1, 2, 3, then the Ascension 2/3 sockets 5 and 6,
-     * then a granted socket 7). A locked setting socket goes to the bottom.
+     * then a granted socket 7). Every locked socket goes to the bottom.
      */
     static List<Integer> drawOrder(List<JewelSlotsPayload.Slot> current) {
         List<Integer> order = new java.util.ArrayList<>(current.size());
@@ -44,7 +44,13 @@ public final class JewelState {
             if (i == 0 && settingOpen) order.add(SETTING_SLOT);
         }
         if (current.size() > SETTING_SLOT && !settingOpen) order.add(SETTING_SLOT);
-        return order;
+        // Every locked socket goes to the bottom (owner 2026-12-09): a Plouton's Girdle socket sat
+        // under the Ascension 2/3 padlocks. Stable, so the open sockets keep the order above.
+        List<Integer> open = new java.util.ArrayList<>(order.size());
+        List<Integer> locked = new java.util.ArrayList<>();
+        for (int i : order) (current.get(i).isLocked() ? locked : open).add(i);
+        open.addAll(locked);
+        return open;
     }
 
     /** Row of socket {@code index} on screen; see {@link #drawOrder}. */

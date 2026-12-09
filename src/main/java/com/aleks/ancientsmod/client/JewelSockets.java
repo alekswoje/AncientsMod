@@ -247,6 +247,7 @@ public final class JewelSockets {
                 drawPadlock(ctx, cx + 5, cy + 4);
             } else if (slot.isFilled()) {
                 ctx.drawItem(gemFor(slot), cx, cy);
+                if (slot.isInactive()) drawInactive(ctx, cx, cy);
             }
 
             // Vanilla-style hover highlight.
@@ -254,6 +255,15 @@ public final class JewelSockets {
                 ctx.fill(cx, cy, cx + 16, cy + 16, 0x80FFFFFF);
             }
         }
+    }
+
+    /** Red wash over an inactive jewel, drawn above the item. */
+    public static final int INACTIVE_WASH = 0x70E01818;
+
+    /** Tints a 16x16 cell red so an inactive jewel reads as switched off at a glance. */
+    public static void drawInactive(DrawContext ctx, int cx, int cy) {
+        // Drawn after the item, like the hover highlight, so it sits on top of it.
+        ctx.fill(cx, cy, cx + 16, cy + 16, INACTIVE_WASH);
     }
 
     /** Tooltip for the hovered socket. Call after render, before the screen's own tooltip. */

@@ -255,6 +255,7 @@ public final class JewelHud extends HudElement {
         // in two places and each had to be found separately.
         if (slot.isFilled()) {
             ctx.drawItem(com.aleks.ancientsmod.client.JewelSockets.gemFor(slot), cx, cy);
+            if (slot.isInactive()) com.aleks.ancientsmod.client.JewelSockets.drawInactive(ctx, cx, cy);
         }
     }
 
