@@ -52,7 +52,7 @@ public final class HunterTreeScreen extends Screen {
     private static final int CREAM = 0xFFF2E6CE, DIM = 0xFF9C94A8, GOLD = 0xFFFFD06A, TITLE_TEXT = 0xFFFFE8C8;
     private static final int CU_LT = 0xFFD89848, CU_DK = 0xFF4A220C;
     private static final int[] EDGE_OUTER = {0x96FFA836, 0xAA0A0808, 0x8206070C};
-    private static final int[] EDGE_CORE = {0xFFFFE286, 0xFFE8CCA4, 0xFF50586C};
+    private static final int[] EDGE_CORE = {0xFFFFE286, 0xFFE8CCA4, 0xFF7A7690};
 
     /** The view survives closing and reopening within a session. */
     private static float camX = 0, camY = 0, zoom = 1f;

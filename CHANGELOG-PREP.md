@@ -27,6 +27,7 @@
 - The **mining tree** left column shows your mining and ascendancy points on every page, with a gold count when points are waiting.
 - Your **ascendancy class** has its own card with a pip per point. The other classes are a row of crests you can click to preview, and a preview says where your points are.
 - Your own class page lists every node you took, with its text, beside the tree.
+- Locked nodes and links on the **mining tree** and **Hunter tree** are drawn lighter, so the whole tree stands out against the night sky instead of fading into it.
 - The **PV terminal** and **cell terminal** inventory works like a normal Minecraft inventory: right click places one, drag spreads a stack (or one per slot with right click), double click collects, number keys and the offhand key swap, Q throws, and clicking outside the window drops what you hold.
 - Left clicking an item in the **PV terminal** or **cell terminal** now picks up a full stack, the way a chest slot does. Right click still takes half.
 - The **jewel sockets** beside your inventory and the jewel HUD put locked sockets at the bottom, and an inactive jewel (for example after taking off Plouton's Girdle) is tinted red.
