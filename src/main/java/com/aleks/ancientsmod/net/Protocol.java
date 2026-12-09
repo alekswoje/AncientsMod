@@ -537,12 +537,12 @@ public final class Protocol {
     public static final byte PKT_JEWEL_SLOTS = 51;
     /**
      * Sockets this client can read. Grew 3 → 4 with the prestige-1 socket and
-     * 4 → 5 with the setting socket ({@link #PROTOCOL_MINOR} 13); a server
-     * sends fewer to a client it has not been told can read more, and five
-     * only to an account that has the fifth socket, so this is a ceiling,
-     * never a count.
+     * 4 → 5 with the setting socket ({@link #PROTOCOL_MINOR} 13) and 5 → 8 with
+     * the Map 6 sockets ({@link #PROTOCOL_MINOR} 15: sockets 5 and 6 at Ascension
+     * 2 and 3, socket 7 granted by gear). A server sends fewer to a client it has
+     * not been told can read more, so this is a ceiling, never a count.
      */
-    public static final int MAX_JEWEL_SLOTS = 5;
+    public static final int MAX_JEWEL_SLOTS = 8;
     /**
      * The four sockets that open with Ascension, which is what a server sends
      * every account that has not opened a fifth. Also the tell {@code
@@ -1177,8 +1177,12 @@ public final class Protocol {
      *  Minor 14 = client draws the bundled world map ({@link #PKT_WORLDMAP_MANIFEST},
      *  {@link #PKT_WORLDMAP_REGION_CHUNK}, {@link #PKT_WORLDMAP_MARKERS} S2C / {@link #PKT_WORLDMAP_REQ}
      *  C2S). Must match the plugin's {@code PrisonsModChannel.WORLDMAP_PROTOCOL_MINOR}.
+     *  Minor 15 = client reads up to eight jewel sockets in {@link #PKT_JEWEL_SLOTS} and as
+     *  many name/model pairs per page in {@link #PKT_JEWEL_LOADOUTS} (Map 6: the Ascension 2/3
+     *  sockets and a granted socket). Must match the plugin's
+     *  {@code PrisonsModChannel.JEWEL_MAP6_PROTOCOL_MINOR}.
      */
-    public static final int PROTOCOL_MINOR = 14;
+    public static final int PROTOCOL_MINOR = 15;
     /**
      * Client request: "I want to ping this world-space point for my gang."
      * Payload carries only coordinates + a hold-flag. Server authenticates the

@@ -30,23 +30,33 @@ public final class JewelState {
     private static final int SETTING_SLOT = 4;
 
     /**
-     * Row of socket {@code index} on screen. An open (or filled) setting socket is drawn second,
-     * right under socket 1, so the sockets a player can use sit together at the top and the
-     * Ascension-locked ones below. A locked setting socket stays at the bottom.
+     * Socket indexes in the order they are drawn, top to bottom. An open (or filled) setting
+     * socket is drawn second, right under socket 1, so the sockets a player can use sit together
+     * at the top; the rest follow by index (Map 6: 1, 2, 3, then the Ascension 2/3 sockets 5 and 6,
+     * then a granted socket 7). A locked setting socket goes to the bottom.
      */
+    static List<Integer> drawOrder(List<JewelSlotsPayload.Slot> current) {
+        List<Integer> order = new java.util.ArrayList<>(current.size());
+        boolean settingOpen = current.size() > SETTING_SLOT && !current.get(SETTING_SLOT).isLocked();
+        for (int i = 0; i < current.size(); i++) {
+            if (i == SETTING_SLOT) continue;
+            order.add(i);
+            if (i == 0 && settingOpen) order.add(SETTING_SLOT);
+        }
+        if (current.size() > SETTING_SLOT && !settingOpen) order.add(SETTING_SLOT);
+        return order;
+    }
+
+    /** Row of socket {@code index} on screen; see {@link #drawOrder}. */
     public static int rowOf(int index) {
-        List<JewelSlotsPayload.Slot> current = slots;
-        if (current.size() <= SETTING_SLOT || current.get(SETTING_SLOT).isLocked()) return index;
-        if (index == SETTING_SLOT) return 1;
-        return index >= 1 ? index + 1 : index;
+        int row = drawOrder(slots).indexOf(index);
+        return row < 0 ? index : row;
     }
 
     /** Socket index drawn at {@code row}; inverse of {@link #rowOf}. */
     public static int indexAtRow(int row) {
-        List<JewelSlotsPayload.Slot> current = slots;
-        if (current.size() <= SETTING_SLOT || current.get(SETTING_SLOT).isLocked()) return row;
-        if (row == 1) return SETTING_SLOT;
-        return row >= 2 ? row - 1 : row;
+        List<Integer> order = drawOrder(slots);
+        return row >= 0 && row < order.size() ? order.get(row) : row;
     }
 
     public static List<JewelSlotsPayload.Slot> slots() {

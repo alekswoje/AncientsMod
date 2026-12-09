@@ -12,6 +12,8 @@
 
 - New **Minimap**: a painted Christmas map of the world around you, preloaded by the server so there is nothing to explore. Mines show their ore and NPCs an icon of what they do, with name tags; it also shows live events, your gang anywhere in the world, players near you, N/E/S/W and your coordinates. Underground and in Calcite Caverns it shows a slice at your height. In an Expedition the same minimap shows the Expedition map, so there is one minimap setting. Turn it on or off with **M** and move or resize it in the HUD editor. In the Boss Hub and boss arenas it zooms in close, and so does the J map there.
 
+- The jewel sockets beside your inventory now show every socket you have, including the two that open at Ascension 2 and 3 and a socket granted by gear.
+
 ## Rendering & Visuals
 
 - The mod's screens and settings are dressed for **Christmas**: pine green panels with a gold frame, crimson buttons, snowball switches, snow drifts with icicles along the top of each menu, and light snowfall behind menus. HUDs get a quieter pine and gold look so they don't distract while you play.

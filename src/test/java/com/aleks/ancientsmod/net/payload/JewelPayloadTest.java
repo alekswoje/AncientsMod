@@ -46,7 +46,7 @@ class JewelPayloadTest {
     @Test
     void thisClientAdvertisesTheFifthSocket() {
         assertTrue(Protocol.PROTOCOL_MINOR >= 13, "the fifth socket needs minor 13 or later");
-        assertEquals(5, Protocol.MAX_JEWEL_SLOTS);
+        assertEquals(8, Protocol.MAX_JEWEL_SLOTS);
         assertEquals(4, Protocol.PRESTIGE_JEWEL_SLOTS);
         assertEquals(3, Protocol.LEGACY_MAX_JEWEL_SLOTS);
     }
@@ -130,10 +130,10 @@ class JewelPayloadTest {
     }
 
     @Test
-    void aSixthSocketFromAFutureServerIsLeftInTheBuffer() {
+    void aSocketPastTheCapIsLeftInTheBuffer() {
         PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-        buf.writeByte(6);
-        for (int i = 0; i < 6; i++) {
+        buf.writeByte(Protocol.MAX_JEWEL_SLOTS + 1);
+        for (int i = 0; i < Protocol.MAX_JEWEL_SLOTS + 1; i++) {
             buf.writeByte(Protocol.JEWEL_STATE_EMPTY);
             buf.writeByte(0);
             buf.writeByte(0);

@@ -499,13 +499,14 @@ public final class JewelSockets {
 
             // A dot per filled socket, so a glance tells you which loadouts
             // actually hold something without opening anything.
-            // Four dots sit at a 4 px pitch; a page of five closes up to 3 px so the
-            // fifth stays inside the 18 px tab.
+            // Four dots sit at a 4 px pitch; five close up to 3 px and six to eight to
+            // 2 px (1 px dots) so the last stays inside the 18 px tab.
             int filled = page.filled();
-            int pitch = filled > 4 ? 3 : 4;
+            int pitch = filled > 5 ? 2 : filled > 4 ? 3 : 4;
+            int dot = pitch > 2 ? 2 : 1;
             for (int d = 0; d < filled; d++) {
                 int dx = x + 3 + d * pitch;
-                ctx.fill(dx, y + TAB_H - 3, dx + 2, y + TAB_H - 2, text);
+                ctx.fill(dx, y + TAB_H - 3, dx + dot, y + TAB_H - 2, text);
             }
         }
     }
