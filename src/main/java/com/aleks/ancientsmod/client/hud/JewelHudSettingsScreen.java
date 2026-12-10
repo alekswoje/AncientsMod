@@ -27,9 +27,6 @@ public final class JewelHudSettingsScreen extends WidgetSettingsScreen {
                 v -> HudSettings.setBoolean(jewels.id(), JewelHud.KEY_VERTICAL, v));
 
         addSection("Detail");
-        addToggle("Show unlock requirement",
-                jewels::showRequirement,
-                v -> HudSettings.setBoolean(jewels.id(), JewelHud.KEY_SHOW_REQUIREMENT, v));
         addToggle("Show socketed stats",
                 jewels::showStats,
                 v -> HudSettings.setBoolean(jewels.id(), JewelHud.KEY_SHOW_STATS, v));

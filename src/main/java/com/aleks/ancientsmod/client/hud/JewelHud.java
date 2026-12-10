@@ -7,7 +7,6 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.util.List;
@@ -22,7 +21,7 @@ import java.util.List;
  * socketed jewel shows its gem icon (the same per-rarity
  * item model the server sends for that jewel, so the pack art matches
  * exactly — a unique's bespoke art included); an unlocked empty slot is just the frame, like an
- * empty hotbar cell; a locked slot shows a padlock plus the prestige it wants.
+ * empty hotbar cell. Locked sockets are not drawn at all (owner 2026-12-10).
  *
  * <p>Purely a display of server state — nothing here can equip or move a jewel.
  * Sockets are mutated with {@code /jewels} and validated server-side.
@@ -33,8 +32,6 @@ public final class JewelHud extends HudElement {
 
     /** Draw the slots stacked vertically instead of in a row. */
     public static final String KEY_VERTICAL = "jewel_vertical";
-    /** Show the "Ascension N" caption under locked slots. */
-    public static final String KEY_SHOW_REQUIREMENT = "jewel_show_requirement";
     /** Show the stat lines of socketed jewels next to the slots. */
     public static final String KEY_SHOW_STATS = "jewel_show_stats";
     /** Keep rendering when every slot is empty. */
@@ -70,13 +67,8 @@ public final class JewelHud extends HudElement {
 
     // Fixed (not mode-aware) colors: these draw on the vanilla hotbar sprite or
     // straight over the world, never on a themed panel, so a light-mode ink
-    // would vanish. Ash for the lock and captions, Moss for the stat fallback.
-    private static final int LOCK_COLOR     = HudStyle.TIME_COLOR;
-    private static final int CAPTION_COLOR  = HudStyle.TIME_COLOR;
+    // would vanish. Moss for the stat fallback.
     private static final int STAT_COLOR     = GlassTheme.OK;
-    /** Night pine behind a locked cell and inside the keyhole. */
-    private static final int LOCK_SHADE     = GlassTheme.withAlpha(GlassTheme.PINE_DEEP, 0x99);
-    private static final int KEYHOLE        = GlassTheme.PINE_DEEP;
 
     private JewelHud() {}
 
@@ -95,10 +87,9 @@ public final class JewelHud extends HudElement {
         if (mc.player != null && mc.player.isSpectator()) return false;
         if (JewelState.isEmpty()) return false;
         if (showWhenEmpty()) return true;
-        // Otherwise hide the widget entirely until there's something to show:
-        // a socketed jewel, or a locked slot worth advertising.
+        // Otherwise hide the widget entirely until a jewel is socketed.
         for (JewelSlotsPayload.Slot slot : JewelState.slots()) {
-            if (slot.isFilled() || slot.isLocked()) return true;
+            if (slot.isFilled()) return true;
         }
         return false;
     }
@@ -111,7 +102,6 @@ public final class JewelHud extends HudElement {
     }
 
     public boolean vertical()        { return HudSettings.getBoolean(id(), KEY_VERTICAL, false); }
-    public boolean showRequirement() { return HudSettings.getBoolean(id(), KEY_SHOW_REQUIREMENT, true); }
     public boolean showStats()       { return HudSettings.getBoolean(id(), KEY_SHOW_STATS, false); }
     public boolean showWhenEmpty()   { return HudSettings.getBoolean(id(), KEY_SHOW_WHEN_EMPTY, false); }
 
@@ -119,13 +109,18 @@ public final class JewelHud extends HudElement {
         return JewelState.slots();
     }
 
+    /** Cells drawn: the unlocked sockets only, which drawOrder puts first. */
+    private static int shownCount() {
+        return JewelState.visibleCount();
+    }
+
     private int slotsWidth() {
-        int n = Math.max(1, slots().size());
+        int n = Math.max(1, shownCount());
         return (vertical() ? CELL : n * CELL) + 2 * EDGE;
     }
 
     private int slotsHeight() {
-        int n = Math.max(1, slots().size());
+        int n = Math.max(1, shownCount());
         return vertical() ? n * SLOT : SLOT;
     }
 
@@ -148,16 +143,15 @@ public final class JewelHud extends HudElement {
         return h;
     }
 
-    /** Requirement + stat lines drawn under the slot strip. */
+    /** Stat lines drawn under the slot strip. */
     private List<String> captionLines() {
         List<String> out = new java.util.ArrayList<>(4);
         List<JewelSlotsPayload.Slot> slots = slots();
-        for (int r = 0; r < slots.size(); r++) {
+        int shown = Math.min(shownCount(), slots.size());
+        for (int r = 0; r < shown; r++) {
             int i = JewelState.indexAtRow(r);
             JewelSlotsPayload.Slot slot = slots.get(i);
-            if (slot.isLocked() && showRequirement() && slot.requiredPrestige() > 0) {
-                out.add("Slot " + (i + 1) + ": Ascension " + slot.requiredPrestige());
-            } else if (slot.isFilled() && showStats()) {
+            if (slot.isFilled() && showStats()) {
                 for (String line : slot.statLines()) out.add(line);
             }
         }
@@ -192,7 +186,7 @@ public final class JewelHud extends HudElement {
         List<JewelSlotsPayload.Slot> slots = slots();
         boolean vertical = vertical();
 
-        int n = slots.size();
+        int n = Math.min(shownCount(), slots.size());
         // Chrome first, contents second. Horizontally the cells come out of the
         // sprite as one contiguous run, so the dividers land exactly where
         // vanilla puts them and no seam appears at the joins.
@@ -211,14 +205,11 @@ public final class JewelHud extends HudElement {
         if (captions.isEmpty()) return;
         int y = slotsHeight() + 2;
         for (String line : captions) {
-            // Requirement captions are ours and plain; stat lines are the
-            // server's lore, so they keep their own colours (tier badge
-            // included) and STAT_COLOR is only the fallback.
-            boolean requirement = line.startsWith("Slot ");
-            ctx.drawText(fr, requirement ? Text.literal(line)
-                            : com.aleks.ancientsmod.client.RollRanges.unlessAlt(
-                                    com.aleks.ancientsmod.client.LegacyText.parse(line)),
-                    0, y, requirement ? CAPTION_COLOR : STAT_COLOR, true);
+            // Stat lines are the server's lore, so they keep their own colours
+            // (tier badge included) and STAT_COLOR is only the fallback.
+            ctx.drawText(fr, com.aleks.ancientsmod.client.RollRanges.unlessAlt(
+                            com.aleks.ancientsmod.client.LegacyText.parse(line)),
+                    0, y, STAT_COLOR, true);
             y += 9;
         }
     }
@@ -235,18 +226,6 @@ public final class JewelHud extends HudElement {
     /** Whatever goes inside a cell, drawn at its 16x16 content origin. */
     private void drawContents(DrawContext ctx, TextRenderer fr,
                               JewelSlotsPayload.Slot slot, int cx, int cy) {
-        if (slot.isLocked()) {
-            ctx.fill(cx, cy, cx + 16, cy + 16, LOCK_SHADE);
-            drawPadlock(ctx, cx + 5, cy + 4);
-            if (slot.requiredPrestige() > 0) {
-                // "A2", never "P2": P# is pickaxe prestige (the gear overlay's badge),
-                // and requiredPrestige is the player's Ascension.
-                String tag = "A" + slot.requiredPrestige();
-                ctx.drawText(fr, Text.literal(tag),
-                        cx + 16 - fr.getWidth(tag), cy + 8, LOCK_COLOR, true);
-            }
-            return;
-        }
         // An empty cell is just the frame, like an empty hotbar slot. A filled
         // one is only the gem: the rarity is already in the icon's colour, and
         // a ring around it read as "this slot is selected".
@@ -257,18 +236,6 @@ public final class JewelHud extends HudElement {
             ctx.drawItem(com.aleks.ancientsmod.client.JewelSockets.gemFor(slot), cx, cy);
             if (slot.isInactive()) com.aleks.ancientsmod.client.JewelSockets.drawInactive(ctx, cx, cy);
         }
-    }
-
-    /** Tiny 7x9 padlock drawn from rectangles — no font glyph or texture needed. */
-    private static void drawPadlock(DrawContext ctx, int x, int y) {
-        // Shackle: two uprights + a top bar.
-        ctx.fill(x + 1, y, x + 6, y + 1, LOCK_COLOR);
-        ctx.fill(x + 1, y + 1, x + 2, y + 3, LOCK_COLOR);
-        ctx.fill(x + 5, y + 1, x + 6, y + 3, LOCK_COLOR);
-        // Body.
-        ctx.fill(x, y + 3, x + 7, y + 9, LOCK_COLOR);
-        // Keyhole.
-        ctx.fill(x + 3, y + 5, x + 4, y + 7, KEYHOLE);
     }
 
     /**

@@ -26,9 +26,9 @@ import java.util.List;
  * in; click a filled socket to take it back out. Dragging a jewel onto a socket
  * and letting go there is the same request as a click on it.
  *
- * <p>The column is as long as the server says: every measurement here comes off
- * {@code JewelState.slots().size()}, so a server sending a socket more or less
- * needs no change in this file.
+ * <p>The column is as long as the player's unlocked sockets: every measurement
+ * here comes off {@code JewelState.visibleCount()}. Locked sockets are not drawn
+ * (owner 2026-12-10); they sort last, so the drawn rows are 0 to n-1.
  *
  * <p>Slot chrome is blitted straight out of the pack's own
  * {@code gui/container/inventory.png} (the first storage cell at 7,83), so the
@@ -152,7 +152,7 @@ public final class JewelSockets {
 
     /** Height of everything inside the frame: the tab stack over the sockets. */
     private static int contentHeight(HandledScreenAccessor panel) {
-        return tabsHeight(tabs().size()) + slotsHeight(JewelState.slots().size());
+        return tabsHeight(tabs().size()) + slotsHeight(JewelState.visibleCount());
     }
 
     /**
@@ -197,6 +197,7 @@ public final class JewelSockets {
         if (mouseX < x || mouseX >= x + CELL) return -1;
         List<JewelSlotsPayload.Slot> slots = JewelState.slots();
         for (int i = 0; i < slots.size(); i++) {
+            if (slots.get(i).isLocked()) continue;
             int y = slotY(panel, JewelState.rowOf(i));
             if (mouseY >= y && mouseY < y + CELL) return i;
         }
@@ -233,6 +234,7 @@ public final class JewelSockets {
 
         for (int i = 0; i < slots.size(); i++) {
             JewelSlotsPayload.Slot slot = slots.get(i);
+            if (slot.isLocked()) continue;
             int y = slotY(panel, JewelState.rowOf(i));
 
             // Pack-accurate empty cell, sampled from the loaded inventory texture.
@@ -241,11 +243,7 @@ public final class JewelSockets {
 
             int cx = x + CONTENT_INSET;
             int cy = y + CONTENT_INSET;
-            if (slot.isLocked()) {
-                // Dim the cell so it reads as unavailable, then stamp a padlock.
-                ctx.fill(cx, cy, cx + 16, cy + 16, 0x99101014);
-                drawPadlock(ctx, cx + 5, cy + 4);
-            } else if (slot.isFilled()) {
+            if (slot.isFilled()) {
                 ctx.drawItem(gemFor(slot), cx, cy);
                 if (slot.isInactive()) drawInactive(ctx, cx, cy);
             }
@@ -281,16 +279,7 @@ public final class JewelSockets {
         JewelSlotsPayload.Slot slot = slots.get(index);
 
         List<Text> lines = new ArrayList<>();
-        if (slot.isLocked()) {
-            lines.add(Text.literal("Locked Jewel Socket").formatted(Formatting.RED));
-            // An Ascension socket names its level; the fifth socket names the item that opens it.
-            if (slot.requiredPrestige() > 0) {
-                lines.add(Text.literal("Unlocks at Ascension " + slot.requiredPrestige())
-                        .formatted(Formatting.GRAY));
-            } else if (index == 4) {
-                lines.add(Text.literal("Opens with an Empty Setting").formatted(Formatting.GRAY));
-            }
-        } else if (slot.isFilled()) {
+        if (slot.isFilled()) {
             // Server-authored name. Rebuilding it here from rarity + type named
             // a unique "Divine Aetheric Jewel"; the fallback stays only for an
             // older server that sends no name.
@@ -589,17 +578,5 @@ public final class JewelSockets {
         ctx.fill(x0, y0, x0 + 1, y1, PANEL_LIGHT);          // left
         ctx.fill(x0, y1 - 1, x1, y1, PANEL_SHADOW);         // bottom
         ctx.fill(x1 - 1, y0, x1, y1, PANEL_SHADOW);         // right
-    }
-
-    /** 7x9 padlock from primitive fills — matches the item-lock badge style. */
-    private static void drawPadlock(DrawContext ctx, int x, int y) {
-        final int outline = 0xFF1A1A1A;
-        final int body = 0xFF8A919D;
-        ctx.fill(x + 1, y, x + 5, y + 1, outline);
-        ctx.fill(x, y + 1, x + 1, y + 3, outline);
-        ctx.fill(x + 5, y + 1, x + 6, y + 3, outline);
-        ctx.fill(x, y + 3, x + 6, y + 9, outline);
-        ctx.fill(x + 1, y + 4, x + 5, y + 8, body);
-        ctx.fill(x + 2, y + 5, x + 4, y + 7, outline);
     }
 }

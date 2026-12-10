@@ -70,6 +70,17 @@ public final class JewelState {
     }
 
     /**
+     * Sockets actually drawn: every one that is not locked (owner 2026-12-10: locked sockets are
+     * hidden everywhere, the padlock row read as "Ascension 1 opens three of these" and as clutter).
+     * {@link #drawOrder} puts every locked socket last, so these are exactly rows 0 to n-1.
+     */
+    public static int visibleCount() {
+        int n = 0;
+        for (JewelSlotsPayload.Slot slot : slots) if (!slot.isLocked()) n++;
+        return n;
+    }
+
+    /**
      * Sockets the server's last push carried — and therefore the number of
      * name/model pairs it is writing per page in the loadout packet, which has
      * no width field of its own.
@@ -88,7 +99,7 @@ public final class JewelState {
 
     /** True until the server has pushed anything (vanilla-ish servers, pre-join). */
     public static boolean isEmpty() {
-        return slots.isEmpty();
+        return visibleCount() == 0;
     }
 
     public static void clear() {
