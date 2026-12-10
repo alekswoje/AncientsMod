@@ -134,7 +134,7 @@ public final class MiningTreeScreen extends Screen {
             float x0=Float.MAX_VALUE,y0=Float.MAX_VALUE,x1=-Float.MAX_VALUE,y1=-Float.MAX_VALUE;
             for (var n : layout.nodes()) { x0=Math.min(x0,n.px());y0=Math.min(y0,n.py());x1=Math.max(x1,n.px());y1=Math.max(y1,n.py()); }
             camX=(x0+x1)/2;camY=(y0+y1)/2;
-            zoom=Math.max(MIN_ZOOM,Math.min(1.5f,Math.min((width-COL_W-panelW()-24f)/(x1-x0+40),(height-48f)/(y1-y0+40))));
+            zoom=Math.max(MIN_ZOOM,Math.min(1.5f,Math.min((width-COL_W-reservedW()-24f)/(x1-x0+40),(height-48f)/(y1-y0+40))));
         }
         armedRefund = -1; armedRefundUntil = armedRespecUntil = 0;
         pressed = dragging = false;
@@ -171,7 +171,7 @@ public final class MiningTreeScreen extends Screen {
 
     // ── Geometry ───────────────────────────────────────────────────────────
 
-    private float originX() { return COL_W + (this.width - COL_W - panelW()) / 2f; }
+    private float originX() { return COL_W + (this.width - COL_W - reservedW()) / 2f; }
     private float originY() { return this.height / 2f; }
     private float toWorldX(double mx) { return (float) ((mx - originX()) / zoom + camX); }
     private float toWorldY(double my) { return (float) ((my - originY()) / zoom + camY); }
@@ -683,10 +683,18 @@ public final class MiningTreeScreen extends Screen {
         ctx.drawText(this.textRenderer, t, COL_X + PLAQUE_W - 4 - this.textRenderer.getWidth(t), y + 3, GOLD, true);
     }
 
-    /** Width kept free on the right for the build panel: your own class page, when the screen has room. */
-    private int panelW() {
+    /** Width kept free on the right for the build panel: every class page, when the screen has room. Kept on a
+     *  class page before the panel shows, so taking the first node of a class does not move the tree. */
+    private int reservedW() {
         HunterTreeStatePayload s = MiningTreeClient.state();
         if (s == null || s.activePreset() <= 0 || this.width - COL_W < 340) return 0;
+        return PANEL_W + 8;
+    }
+
+    /** Width of the build panel itself: your own class page only, when the screen has room. */
+    private int panelW() {
+        HunterTreeStatePayload s = MiningTreeClient.state();
+        if (reservedW() == 0) return 0;
         return chosenClass(s) == s.activePreset() - 1 ? PANEL_W + 8 : 0;
     }
 
