@@ -34,8 +34,6 @@ public final class JewelHud extends HudElement {
     public static final String KEY_VERTICAL = "jewel_vertical";
     /** Show the stat lines of socketed jewels next to the slots. */
     public static final String KEY_SHOW_STATS = "jewel_show_stats";
-    /** Keep rendering when every slot is empty. */
-    public static final String KEY_SHOW_WHEN_EMPTY = "jewel_show_when_empty";
 
     /**
      * Vanilla hotbar chrome, so the sockets read as part of the hotbar instead
@@ -85,13 +83,8 @@ public final class JewelHud extends HudElement {
         if (mc == null) return false;
         if (mc.options != null && mc.options.hudHidden) return false;
         if (mc.player != null && mc.player.isSpectator()) return false;
-        if (JewelState.isEmpty()) return false;
-        if (showWhenEmpty()) return true;
-        // Otherwise hide the widget entirely until a jewel is socketed.
-        for (JewelSlotsPayload.Slot slot : JewelState.slots()) {
-            if (slot.isFilled()) return true;
-        }
-        return false;
+        // Always shown once the server has sent the sockets, empty or not (owner 2026-12-10).
+        return !JewelState.isEmpty();
     }
 
     @Override public String editorPlaceholder() { return "Jewel Slots"; }
@@ -103,7 +96,6 @@ public final class JewelHud extends HudElement {
 
     public boolean vertical()        { return HudSettings.getBoolean(id(), KEY_VERTICAL, false); }
     public boolean showStats()       { return HudSettings.getBoolean(id(), KEY_SHOW_STATS, false); }
-    public boolean showWhenEmpty()   { return HudSettings.getBoolean(id(), KEY_SHOW_WHEN_EMPTY, false); }
 
     private static List<JewelSlotsPayload.Slot> slots() {
         return JewelState.slots();

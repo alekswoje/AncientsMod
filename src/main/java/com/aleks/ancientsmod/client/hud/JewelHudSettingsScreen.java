@@ -30,9 +30,6 @@ public final class JewelHudSettingsScreen extends WidgetSettingsScreen {
         addToggle("Show socketed stats",
                 jewels::showStats,
                 v -> HudSettings.setBoolean(jewels.id(), JewelHud.KEY_SHOW_STATS, v));
-        addToggle("Show while all slots empty",
-                jewels::showWhenEmpty,
-                v -> HudSettings.setBoolean(jewels.id(), JewelHud.KEY_SHOW_WHEN_EMPTY, v));
 
         BoosterHudSettingsScreen.addLookRows(this, jewels);
     }
