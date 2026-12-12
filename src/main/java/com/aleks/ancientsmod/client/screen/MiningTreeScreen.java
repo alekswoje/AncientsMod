@@ -45,13 +45,14 @@ public final class MiningTreeScreen extends Screen {
     private static final Identifier TITLE = tex("title");
 
     /** nodes.png rows, drawn by {@code _draw_mining_mod_icons.py}: one per symbol, columns taken/available/locked. */
-    private static final int ICON_W = 21, ICON_H = 17, ROWS = 97;
+    private static final int ICON_W = 21, ICON_H = 17, ROWS = 106;
     /**
      * Rows 51..64: the Map 6 tree's own icons (PrisonsCore MiningModIcons). The server sends the row as the node's
      * icon byte; a Map 5 server never sends one this high. 51 Trail; 52/53, 54/55, 56/57 small and greater Shatter
      * Chance, Powerball Chance and Vault Key Find; 58..60 Wide Crater, Twin Cores, Dense Core; 61, 62, 64 the keystones
      * Great Crater, Bombard, Lodestar; 63 the Wellhead notable.
      * Rows 65..96: the notables picked 2026-11-28 and 2026-12-02 (PrisonsCore MiningModIcons.NOTABLE_ROWS), notable size.
+     * Rows 97 and 98: small and greater Chart Find; 99..105 the Chart notables (MiningModIcons.CHART_ROWS).
      */
     private static final int ROW_MAP6 = 51;
     private static final int ROW_SEAM = 0, ROW_SMALL = 1, ROW_MAJOR = 12, ROW_EFFECT = 23, ROW_KEYSTONE = 28,
@@ -183,6 +184,8 @@ public final class MiningTreeScreen extends Screen {
     /** Half the drawn icon's width for a nodes.png row: small 11, major 13, notable 17, keystone 21. */
     private static int halfW(int row) {
         if (row >= ROW_MAP6) {
+            if (row == 97) return 5;                    // small Chart Find
+            if (row == 98) return 6;                    // greater Chart Find
             if (row >= 65) return 8;                    // the 2026-11-28 notables
             if (row >= 61) return row == 63 ? 8 : 10;   // 63 is the Wellhead notable
             if (row >= 58) return 8;
