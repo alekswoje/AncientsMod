@@ -9,13 +9,13 @@ final class MapIcons {
 
     private MapIcons() {}
 
-    /** You: a white arrowhead turned {@code heading} radians clockwise from up. */
+    /** You: a blue arrowhead with a white edge (it has to show on snow and in the dark), turned {@code heading} radians clockwise from up. */
     static void arrow(Raster r, float cx, float cy, float k, float heading) {
         float[][] right = rot(new float[][]{{0, -4.4f}, {3.3f, 3.6f}, {0, 1.6f}}, heading);
         float[][] left = rot(new float[][]{{0, -4.4f}, {0, 1.6f}, {-3.3f, 3.6f}}, heading);
-        r.polys(cx, cy, k, new float[][][]{right, left}, 1.0f, DARK, 0.9f);
-        r.polys(cx, cy, k, new float[][][]{right}, 0f, 0xFFFFFFFF, 1f);
-        r.polys(cx, cy, k, new float[][][]{left}, 0f, 0xFFE8E2D6, 1f);
+        r.polys(cx, cy, k, new float[][][]{right, left}, 1.7f, DARK, 0.9f);
+        r.polys(cx, cy, k, new float[][][]{right, left}, 1.0f, 0xFFFFFFFF, 1f);
+        r.polys(cx, cy, k, new float[][][]{right, left}, 0f, 0xFF2F7FE6, 1f);
     }
 
     private static float[][] rot(float[][] pts, float a) {

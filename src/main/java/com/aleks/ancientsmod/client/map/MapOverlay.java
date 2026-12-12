@@ -21,7 +21,8 @@ import java.util.UUID;
  * What sits on top of the map picture, drawn in GUI space so it stays sharp at any zoom: item icons
  * for places (a mine shows its ore, a shop NPC what it sells), faces for players and gang members,
  * stars for live events, and small name tags under them. Name tags that would overlap one already
- * drawn are skipped, nearest first, so a crowded spawn stays readable. Used by the minimap and the
+ * drawn are skipped, and so is a name already on the map (a post of guards), so a crowded spawn stays
+ * readable. Used by the minimap and the
  * full-screen map.
  */
 final class MapOverlay {
@@ -88,11 +89,14 @@ final class MapOverlay {
             }
         }
         if (labelScale <= 0) return;
+        // a whole number of screen pixels per font pixel, or the letters come out uneven
+        labelScale = Math.max(1, Math.round(labelScale * g)) / g;
+        java.util.Set<String> named = new java.util.HashSet<>();
         // name tags, best first, skipping overlaps
         shown.sort((a, b) -> Integer.compare(a.priority(), b.priority()));
         List<float[]> taken = new ArrayList<>();
         for (Pin p : shown) {
-            if (p.label() == null || p.label().isEmpty()) continue;
+            if (p.label() == null || p.label().isEmpty() || named.contains(p.label())) continue;
             float w = fr.getWidth(p.label()) * labelScale, h = fr.fontHeight * labelScale;
             float x0 = Math.round((p.x() - w / 2f - 1) * g) / g, y0 = Math.round((p.y() + iconPx * p.size() / 2f + 0.5f) * g) / g;
             float x1 = x0 + w + 2, y1 = y0 + h + 1;
@@ -105,11 +109,12 @@ final class MapOverlay {
             for (float[] t : taken) if (x0 < t[2] && x1 > t[0] && y0 < t[3] && y1 > t[1]) { overlaps = true; break; }
             if (overlaps) continue;
             taken.add(new float[]{x0, y0, x1, y1});
+            named.add(p.label());
             ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(x0, y0);
             ctx.getMatrices().scale(labelScale, labelScale);
             int bw = Math.round((x1 - x0) / labelScale), bh = Math.round((y1 - y0) / labelScale);
-            ctx.fill(0, 0, bw, bh, 0xA0120E0B);
+            ctx.fill(0, 0, bw, bh, WorldMinimapHud.PLATE);
             ctx.drawText(fr, p.label(), Math.round(1 / labelScale), Math.round(0.5f / labelScale), p.labelColor(), false);
             ctx.getMatrices().popMatrix();
         }
