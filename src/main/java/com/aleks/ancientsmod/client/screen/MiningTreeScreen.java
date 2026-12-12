@@ -871,6 +871,10 @@ public final class MiningTreeScreen extends Screen {
 
     static String percent(float fraction) {
         double pct = fraction * 100.0;
+        // A literal chance far below 0.1% (Map 6) is written out in full, not rounded to 0%.
+        if (pct > 1e-7 && pct < 0.05) {
+            return java.math.BigDecimal.valueOf(pct).setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
+        }
         long whole = Math.round(pct);
         // No leading "+": "+N%" reads as adding to the base value, not an increased/more modifier.
         return Math.abs(pct - whole) < 0.05 ? whole + "%" : String.format(Locale.US, "%.1f%%", pct);

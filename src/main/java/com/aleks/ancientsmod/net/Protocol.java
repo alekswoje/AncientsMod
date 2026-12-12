@@ -1181,8 +1181,10 @@ public final class Protocol {
      *  many name/model pairs per page in {@link #PKT_JEWEL_LOADOUTS} (Map 6: the Ascension 2/3
      *  sockets and a granted socket). Must match the plugin's
      *  {@code PrisonsModChannel.JEWEL_MAP6_PROTOCOL_MINOR}.
+     *  Minor 16 = the Mining tree has nodes.png rows 97 to 105 and writes chances under 0.1% in full.
+     *  Must match the plugin's {@code PrisonsModChannel.CHART_NODES_PROTOCOL_MINOR}.
      */
-    public static final int PROTOCOL_MINOR = 15;
+    public static final int PROTOCOL_MINOR = 16;
     /**
      * Client request: "I want to ping this world-space point for my gang."
      * Payload carries only coordinates + a hold-flag. Server authenticates the
