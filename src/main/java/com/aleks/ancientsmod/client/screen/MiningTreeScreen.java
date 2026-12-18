@@ -26,8 +26,8 @@ import java.util.Locale;
 /**
  * The mining web and six ascendancy trees on one screen, PoE style: drag to move, scroll to zoom. The server
  * sends where each node goes; links inside a wheel draw as arcs around it, the rest straight.
- * No names are drawn on the tree (owner 2026-10-15); each wheel shows what it gives as a large icon of its
- * stat inside the ring instead (owner 2026-12-18, {@link #drawWheelMarks}). Drawn with
+ * No names are drawn on the tree (owner 2026-10-15); each wheel has a faint picture of what it gives behind its
+ * ring instead (owner 2026-12-18, {@link #drawWheelArt}). Drawn with
  * the Hunter screen's shared frame art (dusk sky, bronze frame and gold links), exported by
  * {@code _draw_hunter_gui.py --mod-out}, so the two views look the same; the node icons are
  * {@code gui/mining/nodes.png} from {@code _draw_mining_mod_icons.py}, in the Hunter icon style. The server stays the
@@ -39,6 +39,7 @@ public final class MiningTreeScreen extends Screen {
     private static final Identifier NODES = Identifier.of("ancientsmod", "textures/gui/mining/nodes.png");
     private static final Identifier GLOW = Identifier.of("ancientsmod", "textures/gui/mining/nodes_glow.png");
     /** One 9x9 icon per MiningStat ordinal, drawn by tools/draw_mining_stat_icons.py. */
+    private static final Identifier WHEEL_ART = Identifier.of("ancientsmod", "textures/gui/mining/wheel_art.png");
     private static final Identifier STAT_ICONS = Identifier.of("ancientsmod", "textures/gui/mining/stats.png");
     private static final Identifier SKY = tex("sky");
     private static final Identifier FRAME = tex("frame");
@@ -102,7 +103,7 @@ public final class MiningTreeScreen extends Screen {
     private int rowsView = -1;
     private int[] rows;
     private HunterTreeLayoutPayload wheelsFor;
-    private List<WheelMark> wheels = List.of();
+    private List<WheelArt> wheels = List.of();
 
     private boolean pressed, dragging;
     private double pressX, pressY;
@@ -286,8 +287,8 @@ public final class MiningTreeScreen extends Screen {
         ctx.getMatrices().scale(zoom, zoom);
         ctx.getMatrices().translate(-camX, -camY);
         try {
+            if (s.activePreset() == 0) drawWheelArt(ctx, l, s, vx0, vy0, vx1, vy1);
             drawEdges(ctx, l, s, vx0, vy0, vx1, vy1);
-            if (s.activePreset() == 0) drawWheelMarks(ctx, l, s, rows, vx0, vy0, vx1, vy1);
             drawNodes(ctx, l, s, rows, hovered, vx0, vy0, vx1, vy1);
         } finally {
             ctx.getMatrices().popMatrix();
@@ -300,8 +301,6 @@ public final class MiningTreeScreen extends Screen {
         drawClassBanner(ctx, s);
         drawBuildPanel(ctx, l, s);
         if (hovered >= 0) tip = nodeTooltip(l, s, hovered);
-        else if (tip == null && s.activePreset() == 0 && inTree(mouseX, mouseY) && !dragging)
-            tip = wheelTooltip(l, rows, toWorldX(mouseX), toWorldY(mouseY));
         super.render(ctx, mouseX, mouseY, delta);
         if (tip != null && !tip.isEmpty()) ctx.drawTooltip(this.textRenderer, tip, mouseX, mouseY);
     }
@@ -379,149 +378,67 @@ public final class MiningTreeScreen extends Screen {
         }
     }
 
-    // ── Wheel marks ────────────────────────────────────────────────────────
+    // ── Wheel art ──────────────────────────────────────────────────────────
+
+    /** wheel_art.png cells, in order (tools/draw_mining_wheel_art.py; PrisonsCore WheelArtTest has the same list). */
+    private static final List<String> ART = List.of("energy", "powerball", "shatter", "ore", "capacity", "tax", "xp",
+            "speed", "proc", "jewel", "shard", "meteorite", "key", "chart");
+    private static final int ART_CELL = 128, ART_PER_ROW = 7;
+
+    /** One wheel's picture: its centre, ring radius, wheel_art.png cell and ring nodes. */
+    private record WheelArt(float cx, float cy, float r, int cell, int[] members) {}
 
     /**
-     * One wheel of the web: its centre and ring radius, the greater-stat icon rows of its one or two small-node stats
-     * (most common first) with a node of each, and, when a notable sits in the middle, the unit direction across the
-     * wheel that its links leave free.
+     * The mining view's wheel pictures, worked out once per layout. The server sends each as a label
+     * "art:&lt;name&gt;" at the wheel's centre (PrisonsCore mining-tree-map6-wheels.txt); a server that sends none
+     * gets no pictures.
      */
-    private record WheelMark(float cx, float cy, float r, int[] icons, int[] samples, int[] members,
-                             boolean middle, float ux, float uy) {}
-
-    /** The greater icon row for a small node's row, or -1 when the row is not a small stat icon. */
-    private static int greaterRow(int row) {
-        if (row >= ROW_SMALL && row < ROW_SMALL + STAT_COUNT) return row - ROW_SMALL + ROW_MAJOR;
-        return switch (row) {
-            case 52, 54, 56, 97 -> row + 1;   // Shatter, Powerball, Vault Key and Chart: small then greater
-            default -> -1;
-        };
-    }
-
-    /** The mining view's wheels, worked out once per layout from the nodes the server marks as wheel nodes. */
-    private List<WheelMark> wheels(HunterTreeLayoutPayload l, int[] rows) {
+    private List<WheelArt> wheels(HunterTreeLayoutPayload l) {
         if (wheelsFor == l) return wheels;
-        java.util.Map<Long, List<Integer>> groups = new java.util.LinkedHashMap<>();
+        java.util.Map<Long, List<Integer>> groups = new java.util.HashMap<>();
         for (int i = 0; i < l.nodes().size(); i++) {
             var n = l.nodes().get(i);
-            if (!n.wheel()) continue;
-            long key = ((long) Math.round(n.cx() * 2) << 32) ^ (Math.round(n.cy() * 2) & 0xFFFFFFFFL);
-            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
+            if (n.wheel()) groups.computeIfAbsent(centreKey(n.cx(), n.cy()), k -> new ArrayList<>()).add(i);
         }
-        int[][] adj = adjacency(l);
-        List<WheelMark> out = new ArrayList<>();
-        for (List<Integer> g : groups.values()) {
+        List<WheelArt> out = new ArrayList<>();
+        for (var label : l.labels()) {
+            if (!label.name().startsWith("art:")) continue;
+            int cell = ART.indexOf(label.name().substring(4));
+            List<Integer> g = groups.get(centreKey(label.px(), label.py()));
+            if (cell < 0 || g == null) continue;
             var first = l.nodes().get(g.get(0));
-            float cx = first.cx(), cy = first.cy();
-            float r = (float) Math.hypot(first.px() - cx, first.py() - cy);
-            // Count each small stat icon round the ring; the two most common name the wheel.
-            java.util.Map<Integer, int[]> count = new java.util.LinkedHashMap<>();   // greater row -> {count, sample node}
-            for (int i : g) {
-                int gr = greaterRow(rows[i]);
-                if (gr >= 0) count.computeIfAbsent(gr, k -> new int[] {0, i})[0]++;
-            }
-            if (count.isEmpty()) continue;
-            List<java.util.Map.Entry<Integer, int[]>> top = new ArrayList<>(count.entrySet());
-            top.sort((a, b) -> b.getValue()[0] - a.getValue()[0]);
-            int k = Math.min(2, top.size());
-            int[] icons = new int[k], samples = new int[k];
-            for (int j = 0; j < k; j++) { icons[j] = top.get(j).getKey(); samples[j] = top.get(j).getValue()[1]; }
-            // A notable in the middle (a node off the ring at the centre): the marks go either side of its links.
-            boolean middle = false;
-            float ux = 1, uy = 0;
-            java.util.Set<Integer> ring = new java.util.HashSet<>(g);
-            for (int i = 0; i < l.nodes().size() && !middle; i++) {
-                var n = l.nodes().get(i);
-                if (n.wheel() || Math.abs(n.px() - cx) > 1 || Math.abs(n.py() - cy) > 1) continue;
-                middle = true;
-                float dx = 0, dy = 0;
-                for (int j : adj[i]) {
-                    if (!ring.contains(j)) continue;
-                    var m = l.nodes().get(j);
-                    float ax = m.px() - cx, ay = m.py() - cy;
-                    // Fold both links onto one direction so opposite spokes add up.
-                    if (ax * dx + ay * dy < 0) { ax = -ax; ay = -ay; }
-                    dx += ax;
-                    dy += ay;
-                }
-                float len = (float) Math.hypot(dx, dy);
-                if (len > 0.01f) { ux = -dy / len; uy = dx / len; }
-            }
-            int[] members = g.stream().mapToInt(Integer::intValue).toArray();
-            out.add(new WheelMark(cx, cy, r, icons, samples, members, middle, ux, uy));
+            float r = (float) Math.hypot(first.px() - first.cx(), first.py() - first.cy());
+            out.add(new WheelArt(first.cx(), first.cy(), r, cell, g.stream().mapToInt(Integer::intValue).toArray()));
         }
         wheelsFor = l;
         wheels = out;
         return out;
     }
 
-    /** Where each icon of a wheel's mark goes and how large: {x, y, scale} per icon. */
-    private float[][] markSpots(WheelMark w) {
-        // Zoomed out, the marks grow (up to what the ring's middle holds) so the tree can still be read.
-        float extra = Math.max(1f, Math.min(1.6f, 0.8f / zoom));
-        float[][] out = new float[w.icons().length == 1 && w.middle() ? 2 : w.icons().length][];
-        if (w.middle()) {
-            float sc = Math.min(1.2f * extra, 1.4f), d = 0.55f * w.r();
-            for (int j = 0; j < out.length; j++) {
-                float sgn = j == 0 ? -1 : 1;
-                out[j] = new float[] {w.cx() + sgn * d * w.ux(), w.cy() + sgn * d * w.uy(), sc};
-            }
-        } else if (out.length == 1) {
-            out[0] = new float[] {w.cx(), w.cy(), Math.min(2f * extra, 3.2f)};
-        } else {
-            float sc = Math.min(1.5f * extra, 1.9f), off = 6.5f * sc + 1;
-            out[0] = new float[] {w.cx() - off, w.cy(), sc};
-            out[1] = new float[] {w.cx() + off, w.cy(), sc};
-        }
-        return out;
+    private static long centreKey(float x, float y) {
+        return ((long) Math.round(x * 2) << 32) ^ (Math.round(y * 2) & 0xFFFFFFFFL);
     }
 
     /**
-     * Each wheel's stat icon inside its ring, under the nodes and a little faded so it reads as a label rather than
-     * a node: gold once the wheel has a node taken.
+     * A faint picture of what each wheel gives, behind its ring (owner 2026-12-18, PoE style, "soft glow"): a blurred
+     * shape in the theme's colour, a little brighter once the wheel has a node taken.
      */
-    private void drawWheelMarks(DrawContext ctx, HunterTreeLayoutPayload l, HunterTreeStatePayload s, int[] rows,
-                                float vx0, float vy0, float vx1, float vy1) {
-        for (WheelMark w : wheels(l, rows)) {
-            if (w.cx() + w.r() < vx0 || w.cx() - w.r() > vx1 || w.cy() + w.r() < vy0 || w.cy() - w.r() > vy1) continue;
+    private void drawWheelArt(DrawContext ctx, HunterTreeLayoutPayload l, HunterTreeStatePayload s,
+                              float vx0, float vy0, float vx1, float vy1) {
+        for (WheelArt w : wheels(l)) {
+            float half = 1.5f * w.r();
+            if (w.cx() + half < vx0 || w.cx() - half > vx1 || w.cy() + half < vy0 || w.cy() - half > vy1) continue;
             boolean any = false;
             for (int i : w.members()) if (taken(l, s, i)) { any = true; break; }
-            int col = any ? 0 : 1;
-            float[][] spots = markSpots(w);
-            for (int j = 0; j < spots.length; j++) {
-                int row = w.icons()[Math.min(j, w.icons().length - 1)];
-                ctx.getMatrices().pushMatrix();
-                ctx.getMatrices().translate(spots[j][0], spots[j][1]);
-                ctx.getMatrices().scale(spots[j][2], spots[j][2]);
-                ctx.drawTexture(RenderPipelines.GUI_TEXTURED, NODES, -ICON_W / 2, -ICON_H / 2, col * ICON_W, row * ICON_H,
-                        ICON_W, ICON_H, ICON_W * 3, ICON_H * ROWS, 0xC8FFFFFF);
-                ctx.getMatrices().popMatrix();
-            }
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().translate(w.cx(), w.cy());
+            ctx.getMatrices().scale(2 * half / ART_CELL, 2 * half / ART_CELL);
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WHEEL_ART, -ART_CELL / 2, -ART_CELL / 2,
+                    (w.cell() % ART_PER_ROW) * ART_CELL, (w.cell() / ART_PER_ROW) * ART_CELL, ART_CELL, ART_CELL,
+                    ART_CELL * ART_PER_ROW, ART_CELL * ((ART.size() + ART_PER_ROW - 1) / ART_PER_ROW),
+                    any ? 0xFFFFFFFF : 0xB4FFFFFF);
+            ctx.getMatrices().popMatrix();
         }
-    }
-
-    /** "Energy Gain" for a hovered wheel mark, or null. */
-    private @Nullable List<Text> wheelTooltip(HunterTreeLayoutPayload l, int[] rows, float wx, float wy) {
-        for (WheelMark w : wheels(l, rows)) {
-            float[][] spots = markSpots(w);
-            for (float[] p : spots) {
-                if (Math.abs(wx - p[0]) > 7 * p[2] || Math.abs(wy - p[1]) > 7 * p[2]) continue;
-                List<Text> tip = new ArrayList<>();
-                for (int i : w.samples()) {
-                    var n = l.nodes().get(i);
-                    if (n.kind() == 1 && n.stat() >= 0 && n.stat() < l.stats().size()) {
-                        var st = l.stats().get(n.stat());
-                        tip.add(Text.literal(st.name()).styled(x -> x.withColor(st.rgb())));
-                    } else if (n.ability() >= 0 && n.ability() < l.abilities().size()) {
-                        tip.add(Text.literal(l.abilities().get(n.ability()).name()).formatted(Formatting.GOLD));
-                    }
-                }
-                if (tip.isEmpty()) return null;
-                tip.add(Text.literal("This wheel's small nodes.").formatted(Formatting.DARK_GRAY));
-                return tip;
-            }
-        }
-        return null;
     }
 
     private int nodeAt(HunterTreeLayoutPayload l, int[] rows, float wx, float wy) {
