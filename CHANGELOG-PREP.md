@@ -33,6 +33,7 @@
 - Left clicking an item in the **PV terminal** or **cell terminal** now picks up a full stack, the way a chest slot does. Right click still takes half.
 - The **jewel sockets** beside your inventory and the jewel HUD put locked sockets at the bottom, and an inactive jewel (for example after taking off Plouton's Girdle) is tinted red.
 - Holding **Alt** over a jewel or rolled item now shows where each roll sits in its range, after the range: red is a low roll, yellow middling, green high, gold near the top.
+- Fixed the numbers missing from some grey item lines, such as "deal% less Damage" on Glowering Helm in /trims, when Alt was not held.
 - Carrying an item you drag onto other items (an orb, a Truing Stone, Hecatomb Knucklebones, a book) no longer hides the tooltip of the item under your cursor, so you can read the jewel or gear before you use it.
 
 ## Input & Keybinds

@@ -23,8 +23,10 @@ import java.util.regex.Pattern;
  * in it, "(4-6) [85%]".
  *
  * <p>The server always writes the ranges into the lore, so players without the mod keep seeing
- * them. Only a grey run that is nothing but ranges ({@code (4-6)}, {@code (10-20, 2-4)}) is
- * dropped; other grey brackets such as {@code (0 / 14,200)} stay. Registered after the wiki
+ * them. A grey run that is nothing but ranges ({@code (4-6)}, {@code (10-20, 2-4)}) is dropped, and
+ * so is a range inside grey text that follows its rolled number. A range that stands in for the
+ * number, as on an unrolled trim in /trims ({@code deal (10-20)% less Damage}), stays, and so do
+ * other grey brackets such as {@code (0 / 14,200)}. Registered after the wiki
  * tooltip, which snapshots the tooltip while Alt is held, so the pinned copy keeps its ranges.
  */
 public final class RollRanges {
@@ -131,18 +133,37 @@ public final class RollRanges {
     /** The line without its range runs, or null when it has none. */
     static Text strip(Text line) {
         boolean[] changed = {false};
+        StringBuilder before = new StringBuilder();
         MutableText out = Text.empty();
         line.visit((style, str) -> {
             if (str.isEmpty()) return Optional.empty();
             String kept = str;
             if (isGrey(style)) {
-                kept = RANGES.matcher(str).replaceAll("");
+                kept = stripRun(before.toString(), str);
                 if (!kept.equals(str)) changed[0] = true;
             }
+            before.append(str);
             if (!kept.isEmpty()) out.append(Text.literal(kept).setStyle(style));
             return Optional.empty();
         }, Style.EMPTY);
         return changed[0] ? out : null;
+    }
+
+    /** One grey run without the ranges that only annotate a roll. {@code before} is the line up to it. */
+    static String stripRun(String before, String run) {
+        Matcher m = RANGES.matcher(run);
+        if (m.replaceAll("").isBlank()) return m.replaceAll("");
+        m.reset();
+        StringBuilder kept = new StringBuilder();
+        int from = 0;
+        while (m.find()) {
+            boolean annotates = !run.startsWith("%", m.end())
+                    && percentTag(before + run.substring(0, m.start()), m.group()) != null;
+            if (!annotates) continue;
+            kept.append(run, from, m.start());
+            from = m.end();
+        }
+        return kept.append(run, from, run.length()).toString();
     }
 
     private static boolean isGrey(Style style) {
