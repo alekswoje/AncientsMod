@@ -9,9 +9,8 @@
 > **What counts as player-facing for the mod:** new HUDs/widgets, render tweaks the player sees, new keybinds, new screens, new client commands, changes to feature toggles, changes to peaceful-PvP / peaceful-mining behavior, tooltip changes, anything visible in the GUI editor or settings screen.
 
 ## HUDs
-- The **minimap** and the full-screen map have a cleaner look: clear block colours, white snow, shaded hills and flat blue water. The minimap has a plain ring, a blue arrow for you and sharper name tags.
 
-- New **Minimap**: a painted Christmas map of the world around you, preloaded by the server so there is nothing to explore. Mines show their ore and NPCs an icon of what they do, with name tags; it also shows live events, your gang anywhere in the world, players near you, N/E/S/W and your coordinates. Underground and in Calcite Caverns it shows a slice at your height. In an Expedition the same minimap shows the Expedition map, so there is one minimap setting. Turn it on or off with **M** and move or resize it in the HUD editor. In the Boss Hub and boss arenas it zooms in close, and so does the J map there.
+- New **Minimap**: a clear map of the world around you, with shaded hills and a blue arrow for you, preloaded by the server so there is nothing to explore. Mines show their ore and NPCs an icon of what they do, with name tags; it also shows live events, your gang anywhere in the world, players near you, N/E/S/W and your coordinates. Underground and in Calcite Caverns it shows a slice at your height. In an Expedition the same minimap shows the Expedition map, so there is one minimap setting. Turn it on or off with **M** and move or resize it in the HUD editor. In the Boss Hub and boss arenas it zooms in close, and so does the J map there.
 
 - The jewel sockets beside your inventory and next to your hotbar show every socket you have opened, including a socket granted by gear. Locked sockets are no longer shown, and the sockets next to your hotbar show even when nothing is socketed.
 
