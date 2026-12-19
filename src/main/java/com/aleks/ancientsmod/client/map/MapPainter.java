@@ -1,43 +1,38 @@
 package com.aleks.ancientsmod.client.map;
 
 /**
- * The map's painted look: block colours pulled toward a winter ink-and-wash palette, hill shading
- * from the north-west, ink lines on contours and cliffs, washed water that darkens with depth and a
- * pale shoreline, and a faint paper grain. Used for the server's regions and for the live slice
- * drawn underground, so both read as one map.
+ * The map's look: the blocks' own colours, kept clear and saturated, with every step in the ground
+ * shaded as if lit from the north-west, and flat blue water that darkens with depth. Nothing is drawn
+ * over the terrain. Used for the server's regions and for the live slice drawn underground, so both
+ * read as one map.
  */
 public final class MapPainter {
     /** Vanilla {@code MapColor.WATER}. */
     public static final int WATER = 0x4040FF;
-    /** Paper the map is painted on. */
-    static final int PAPER = 0xEFE4CC;
-    static final int INK = 0x2B2118;
-    private static final int WATER_SHALLOW = 0x6FB3C9;
-    private static final int WATER_DEEP = 0x1E4F74;
-    private static final int FOAM = 0xE6F3F2;
+    private static final int WATER_SHALLOW = 0x4F8FD9;
+    private static final int WATER_DEEP = 0x1E3F78;
 
     private MapPainter() {}
 
     static void paintRegion(MapRegion r) {
         int side = MapRegion.SIDE;
-        int baseX = r.rx * side, baseZ = r.rz * side;
+        int[] tones = new int[r.palette.length];
+        for (int i = 0; i < tones.length; i++) tones[i] = tone(r.palette[i]);
         for (int z = 0; z < side; z++) {
             for (int x = 0; x < side; x++) {
                 int i = z * side + x;
                 int idx = r.index[i] & 0xFFFF;
-                if (idx == 0) { r.painted[i] = 0; continue; }
-                int h = r.height[i] & 0xFFFF;
-                int hw = x > 0 && (r.index[i - 1] != 0) ? r.height[i - 1] & 0xFFFF : h;
-                int hn = z > 0 && (r.index[i - side] != 0) ? r.height[i - side] & 0xFFFF : h;
+                if (idx == 0) { r.painted[i] = 0; r.flat[i] = 0; continue; }
                 int depth = r.water[i] & 0xFF;
-                boolean shore = false;
-                if (depth > 0) {
-                    shore = (x > 0 && r.water[i - 1] == 0 && r.index[i - 1] != 0)
-                            || (z > 0 && r.water[i - side] == 0 && r.index[i - side] != 0)
-                            || (x < side - 1 && r.water[i + 1] == 0 && r.index[i + 1] != 0)
-                            || (z < side - 1 && r.water[i + side] == 0 && r.index[i + side] != 0);
+                if (depth > 0 || r.palette[idx] == WATER) {
+                    r.painted[i] = r.flat[i] = 0xFF000000 | water(depth);
+                    continue;
                 }
-                r.painted[i] = paint(r.palette[idx], h, hw, hn, depth, shore, baseX + x, baseZ + z, 0f);
+                int h = r.height[i] & 0xFFFF;
+                int hw = x > 0 && r.index[i - 1] != 0 ? r.height[i - 1] & 0xFFFF : h;
+                int hn = z > 0 && r.index[i - side] != 0 ? r.height[i - side] & 0xFFFF : h;
+                r.flat[i] = 0xFF000000 | tones[idx];
+                r.painted[i] = 0xFF000000 | light(tones[idx], step(h, hw, hn));
             }
         }
     }
@@ -48,51 +43,52 @@ public final class MapPainter {
      * @param h     its height (any consistent unit, blocks)
      * @param hw    height of the column to the west, {@code hn} to the north
      * @param depth water depth over it, 0 on land
-     * @param shore water that touches land
-     * @param dim   0..1 how far to fade toward ink (used for the floors far below you underground)
+     * @param dim   0..1 how far to fade toward black (the floors far below you underground)
      */
-    public static int paint(int rgb, int h, int hw, int hn, int depth, boolean shore, int wx, int wz, float dim) {
-        int c;
-        if (depth > 0 || rgb == WATER) {
-            float t = Math.min(1f, Math.max(depth, 1) / 12f);
-            c = lerp(WATER_SHALLOW, WATER_DEEP, t);
-            // soft ripple hatching on open water
-            if (depth > 2 && ((wx + wz * 3) & 15) == 0) c = lerp(c, FOAM, 0.18f);
-            if (shore) c = lerp(c, FOAM, 0.55f);
-        } else {
-            c = winterize(rgb);
-            int slope = (h - hw) + (h - hn);
-            float shade = 1f + Math.max(-0.35f, Math.min(0.3f, slope * 0.07f));
-            c = scale(c, shade);
-            boolean cliff = Math.abs(h - hw) >= 3 || Math.abs(h - hn) >= 3;
-            boolean contour = !cliff && (Math.floorDiv(h, 10) != Math.floorDiv(hw, 10) || Math.floorDiv(h, 10) != Math.floorDiv(hn, 10));
-            if (cliff) c = lerp(c, INK, 0.45f);
-            else if (contour) c = lerp(c, INK, 0.16f);
-        }
-        // wash toward the paper and add grain, so flat ground never looks like a solid block of colour
-        c = lerp(c, PAPER, 0.12f);
-        int n = grain(wx, wz);
-        c = scale(c, 1f + (n - 128) / 128f * 0.035f);
-        if (dim > 0) c = lerp(c, 0x1A1512, Math.min(0.8f, dim));
+    public static int paint(int rgb, int h, int hw, int hn, int depth, float dim) {
+        int c = depth > 0 || rgb == WATER ? water(depth) : light(tone(rgb), step(h, hw, hn));
+        if (dim > 0) c = scale(c, 1f - Math.min(0.8f, dim));
         return 0xFF000000 | c;
     }
 
-    /** Pull vanilla map colours toward the Christmas map: crisp snow, deep pine, warm wood, cold stone. */
-    static int winterize(int rgb) {
-        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-        int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
-        if (min > 200) return lerp(rgb, 0xF7F5F0, 0.6f);                       // snow, quartz, white
-        if (b > r + 40 && b > g + 30) return lerp(rgb, 0xBFE3EE, 0.65f);       // ice: pale glacier blue
-        if (g > r + 12 && g > b + 12) return lerp(rgb, 0x2F6B3A, 0.45f);       // grass, leaves: pine
-        if (r > g + 20 && g > b + 8 && max < 200) return lerp(rgb, 0x8A5A36, 0.3f); // wood, dirt
-        if (max - min < 18) return lerp(rgb, 0x8D93A0, 0.25f);                 // stone, gravel: cold grey
-        return rgb;
+    private static int water(int depth) {
+        return lerp(WATER_SHALLOW, WATER_DEEP, Math.min(1f, (Math.max(depth, 1) - 1) / 14f));
     }
 
-    static int grain(int x, int z) {
-        int h = x * 374761393 + z * 668265263;
-        h = (h ^ (h >>> 13)) * 1274126177;
-        return (h ^ (h >>> 16)) & 0xFF;
+    /** Light on a block from its step up from (positive) or down to its west and north neighbours. */
+    private static float step(int h, int hw, int hn) {
+        int d = Math.max(-4, Math.min(4, h - hw)) + Math.max(-4, Math.min(4, h - hn));
+        if (d == 0) return 1f;
+        return d > 0 ? 1f + Math.min(0.18f, 0.07f + 0.02f * d) : 1f - Math.min(0.42f, 0.14f + 0.045f * -d);
+    }
+
+    /** Lit or shaded colour; shade goes slightly blue, so snow and stone keep their depth. */
+    static int light(int c, float f) {
+        if (f >= 1f) return scale(c, f);
+        float s = 1f - f;
+        int r = Math.round(((c >> 16) & 0xFF) * (1f - s * 1.12f));
+        int g = Math.round(((c >> 8) & 0xFF) * (1f - s * 1.02f));
+        int b = Math.round((c & 0xFF) * (1f - s * 0.72f));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /** Vanilla map colours are flat reference tints; the common ones become what the block looks like. */
+    static int tone(int rgb) {
+        return switch (rgb) {
+            case 0xFFFFFF -> 0xF6FAFD;   // snow, quartz
+            case 0xA0A0FF -> 0x9CC4F4;   // ice
+            case 0x7FB238 -> 0x6A9440;   // grass
+            case 0x007C00 -> 0x1B5428;   // leaves, plants
+            case 0x707070 -> 0x83858A;   // stone
+            case 0x646464 -> 0x55575E;   // deepslate
+            case 0x976D4D -> 0x8C6444;   // dirt
+            case 0x8F7748 -> 0xA58350;   // oak
+            case 0xF7E9A3 -> 0xE3D6A0;   // sand
+            case 0xA4A8B8 -> 0xA3A9B8;   // clay
+            case 0x191919 -> 0x33353C;   // blackstone, coal
+            case 0x4C4C4C -> 0x505259;   // dark stone
+            default -> rgb;
+        };
     }
 
     static int lerp(int a, int b, float t) {

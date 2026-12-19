@@ -32,7 +32,6 @@ import java.util.Locale;
 public final class WorldMapScreen extends Screen {
     private static final float MIN_BPP = 0.125f, MAX_BPP = 48f;
     private static final int MAX_TEXTURES = 48;
-    private static final int FRAME = WorldMinimapHud.GOLD_DARK;
 
     private double camX, camZ;
     /** Blocks per GUI px; remembered between openings, apart for the small boss worlds. Starts far out. */
@@ -43,7 +42,7 @@ public final class WorldMapScreen extends Screen {
     private boolean dragging;
     private String hoverLabel;
 
-    private record RegionTex(Identifier id, NativeImageBackedTexture tex, long hash, boolean far) {}
+    private record RegionTex(Identifier id, NativeImageBackedTexture tex, long hash, int cell) {}
     private final LinkedHashMap<Long, RegionTex> textures = new LinkedHashMap<>(64, 0.75f, true);
     private NativeImageBackedTexture sliceTex;
     private Identifier sliceId;
@@ -73,22 +72,24 @@ public final class WorldMapScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         WorldMapStore.pump();
-        ctx.fill(0, 0, width, height, 0xFF141B17);
+        ctx.fill(0, 0, width, height, WorldMinimapHud.BG);
 
-        // paper grid under the map
+        // faint grid under the map
         int step = Math.max(8, Math.round(128 / bpp));
         int gx0 = (int) Math.floorMod(Math.round(toScreenX(0)), step), gy0 = (int) Math.floorMod(Math.round(toScreenY(0)), step);
-        for (int x = gx0; x < width; x += step) ctx.fill(x, 0, x + 1, height, 0x14FFFFFF);
-        for (int y = gy0; y < height; y += step) ctx.fill(0, y, width, y + 1, 0x14FFFFFF);
+        for (int x = gx0; x < width; x += step) ctx.fill(x, 0, x + 1, height, 0x0CFFFFFF);
+        for (int y = gy0; y < height; y += step) ctx.fill(0, y, width, y + 1, 0x0CFFFFFF);
 
         // regions
         double wx0 = toWorldX(0), wz0 = toWorldZ(0), wx1 = toWorldX(width), wz1 = toWorldZ(height);
         int rx0 = (int) Math.floor(wx0 / 512), rz0 = (int) Math.floor(wz0 / 512);
         int rx1 = (int) Math.floor(wx1 / 512), rz1 = (int) Math.floor(wz1 / 512);
+        float perPixel = bpp / (float) mc.getWindow().getScaleFactor();   // blocks per real pixel
+        int cell = perPixel < 1.5f ? 1 : perPixel < 3f ? 2 : perPixel < 6f ? 4 : 8;
         for (int rz = rz0; rz <= rz1; rz++) for (int rx = rx0; rx <= rx1; rx++) {
-            RegionTex t = texture(mc, rx, rz, bpp >= 3f);
+            RegionTex t = texture(mc, rx, rz, cell);
             if (t == null) continue;
-            drawScaled(ctx, t.id(), rx * 512, rz * 512, 512, t.far() ? 128 : 512);
+            drawScaled(ctx, t.id(), rx * 512, rz * 512, 512, 512 / t.cell());
         }
         // live slice underground
         if (CaveSlice.active() && mc.player != null) {
@@ -142,22 +143,15 @@ public final class WorldMapScreen extends Screen {
     }
 
     private void drawFrame(DrawContext ctx, MinecraftClient mc) {
-        // gold border with candy-cane corners and a pine title plate
-        ctx.fill(0, 0, width, 3, FRAME);
-        ctx.fill(0, height - 3, width, height, FRAME);
-        ctx.fill(0, 0, 3, height, FRAME);
-        ctx.fill(width - 3, 0, width, height, FRAME);
-        for (int i = 0; i < width; i += 12) ctx.fill(i, 1, Math.min(width, i + 6), 2, WorldMinimapHud.CRIMSON);
-        for (int i = 0; i < width; i += 12) ctx.fill(i, height - 2, Math.min(width, i + 6), height - 1, WorldMinimapHud.CRIMSON);
+        outline(ctx, 0, 0, width, height, WorldMinimapHud.FRAME);
+        outline(ctx, 1, 1, width - 1, height - 1, WorldMinimapHud.FRAME);
+        outline(ctx, 2, 2, width - 2, height - 2, 0xBFE2B048);
         String name = prettyWorld(WorldMapStore.world());
         String title = name == null ? "World Map" : name;
-        int tw = textRenderer.getWidth(title) + 24;
+        int tw = textRenderer.getWidth(title) + 16;
         int tx = (width - tw) / 2;
-        ctx.fill(tx, 3, tx + tw, 19, WorldMinimapHud.PINE);
-        outline(ctx, tx, 3, tx + tw, 19, WorldMinimapHud.GOLD);
-        ctx.fill(tx + 4, 9, tx + 7, 12, WorldMinimapHud.CRIMSON);
-        ctx.fill(tx + tw - 7, 9, tx + tw - 4, 12, WorldMinimapHud.CRIMSON);
-        ctx.drawText(textRenderer, title, tx + 12, 7, WorldMinimapHud.SNOW, true);
+        ctx.fill(tx, 3, tx + tw, 18, WorldMinimapHud.FRAME);
+        ctx.drawText(textRenderer, title, tx + 8, 7, WorldMinimapHud.TEXT, false);
         String help = "Click: waypoint   Right click: clear   Scroll: zoom   Drag: move   Space: centre";
         ctx.drawText(textRenderer, help, 10, height - 18, 0xFFBFB6A6, true);
         int dl = WorldMapStore.downloading();
@@ -195,23 +189,23 @@ public final class WorldMapScreen extends Screen {
         ctx.getMatrices().popMatrix();
     }
 
-    private RegionTex texture(MinecraftClient mc, int rx, int rz, boolean far) {
-        long key = WorldMapStore.key(rx, rz) * 2 + (far ? 1 : 0);
+    private RegionTex texture(MinecraftClient mc, int rx, int rz, int cell) {
+        long key = WorldMapStore.key(rx, rz) * 16 + cell;
         MapRegion region = WorldMapStore.region(rx, rz);
         RegionTex t = textures.get(key);
         if (region == null) return t;
         if (t != null && t.hash() == region.hash) return t;
         if (t != null) destroy(mc, t);
         try {
-            int side = far ? 128 : 512;
-            int[] src = far ? region.mip4 : region.painted;
+            int side = 512 / cell;
+            int[] src = region.picture(cell);
             NativeImage img = new NativeImage(NativeImage.Format.RGBA, side, side, false);
             for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) img.setColorArgb(x, z, src[z * side + x]);
             NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "ancientsmod world map " + rx + "," + rz, img);
             Identifier id = Identifier.of("ancientsmod", "dynamic/worldmap_" + (rx & 0xFFFF) + "_" + (rz & 0xFFFF) + "_"
-                    + Long.toHexString(region.hash & 0xFFFFFF) + (far ? "_far" : ""));
+                    + Long.toHexString(region.hash & 0xFFFFFF) + "_" + cell);
             mc.getTextureManager().registerTexture(id, tex);
-            t = new RegionTex(id, tex, region.hash, far);
+            t = new RegionTex(id, tex, region.hash, cell);
             textures.put(key, t);
             while (textures.size() > MAX_TEXTURES) {
                 Iterator<Map.Entry<Long, RegionTex>> it = textures.entrySet().iterator();

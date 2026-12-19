@@ -52,14 +52,16 @@ public final class WorldMinimapHud extends HudElement {
     /** Drawn after the icons: your arrow, the waypoint flag and the frame always sit on top. */
     private static final Identifier TEXTURE_TOP = Identifier.of("ancientsmod", "dynamic/world_minimap_top");
 
-    // Christmas frame
     static final int GOLD = 0xFFE2B048;
-    static final int GOLD_DARK = 0xFF8C6420;
-    static final int CRIMSON = 0xFFB3202A;
-    static final int PINE = 0xFF1F5A34;
-    static final int SNOW = 0xFFF7F5F0;
-    static final int DARK = 0xFF120E0B;
-    static final int BG = 0xFF1B2620;
+    static final int FRAME = 0xFF1A1D23;
+    static final int TEXT = 0xFFF2F4F7;
+    static final int DARK = 0xFF0E1014;
+    /** Where nothing is known: the void around a world. */
+    static final int BG = 0xFF14171C;
+    /** Behind text that sits on the picture or the world. */
+    static final int PLATE = 0xB014171C;
+    /** The compass points' distance in from the edge, GUI px. */
+    private static final float RIM = 5f;
 
     static final int MINE = 0xFFE7C15A, WARP = 0xFF7FD3FF, NPC = 0xFFFFE08A, GANG = 0xFF6BE36B, PLAYER = 0xFFFFFFFF;
 
@@ -197,23 +199,23 @@ public final class WorldMinimapHud extends HudElement {
 
         // N, E, S, W on the rim (they turn with the map when it turns), coordinates under it.
         double theta = rot ? Math.toRadians(180.0 - yaw) : 0;
-        float rN = s / 2f - 5.5f;
+        float rN = s / 2f - RIM;
         String[] dirs = {"N", "E", "S", "W"};
         for (int d = 0; d < 4; d++) {
             double a = theta + d * Math.PI / 2;
             float lx = s / 2f + (float) Math.sin(a) * rN, ly = s / 2f - (float) Math.cos(a) * rN;
-            int col = d == 0 ? SNOW : 0xFFE8DCC4;
-            if (d > 0) {
-                ctx.fill(Math.round(lx) - 4, Math.round(ly) - 5, Math.round(lx) + 4, Math.round(ly) + 4, 0xC0120E0B);
-            }
-            ctx.drawText(fr, dirs[d], Math.round(lx - fr.getWidth(dirs[d]) / 2f), Math.round(ly - 3.5f), col, false);
+            // glyphs are 5 x 7 in a 6 px advance: centre the ink, not the advance
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().translate(lx - (fr.getWidth(dirs[d]) - 1) / 2f, ly - 3.5f);
+            ctx.drawText(fr, dirs[d], 0, 0, d == 0 ? GOLD : TEXT, false);
+            ctx.getMatrices().popMatrix();
         }
         if (player != null) {
             String xyz = player.getBlockX() + ", " + player.getBlockY() + ", " + player.getBlockZ();
             int tw = fr.getWidth(xyz);
             int tx = (s - tw) / 2;
-            ctx.fill(tx - 3, s + 1, tx + tw + 3, s + 11, 0xA0120E0B);
-            ctx.drawText(fr, xyz, tx, s + 2, 0xFFF2EEE6, false);
+            ctx.fill(tx - 3, s + 1, tx + tw + 2, s + 11, PLATE);
+            ctx.drawText(fr, xyz, tx, s + 2, TEXT, false);
         }
         Waypoints.Waypoint wp = Waypoints.active();
         if (wp != null && player != null) {
@@ -223,7 +225,7 @@ public final class WorldMinimapHud extends HudElement {
         }
         if (WorldMapStore.downloading() > 0 && !CaveSlice.closeView()) {
             String label = "Loading map";
-            ctx.drawText(fr, label, (s - fr.getWidth(label)) / 2, s / 2 + 12, 0xFFD8D0C0, true);
+            ctx.drawText(fr, label, (s - fr.getWidth(label)) / 2, s / 2 + 12, TEXT, true);
         }
     }
 
@@ -286,28 +288,23 @@ public final class WorldMinimapHud extends HudElement {
         float bgAlpha = 0.55f + 0.4f * HudStyle.bgOpacity(id()) / 100f;
         boolean slice = CaveSlice.closeView();
         boolean under = !slice && CaveSlice.underground();
-        boolean far = zoom >= 2.5f;   // a real pixel covers several blocks: use the averaged picture
 
+        WorldMapStore.Sampler map = new WorldMapStore.Sampler(zoom);
         for (int j = 0; j < n; j++) {
             for (int i = 0; i < n; i++) {
                 float dx = i + 0.5f - c, dy = j + 0.5f - c;
-                float dist = (float) Math.sqrt(dx * dx + dy * dy);
-                if (dist > rad + 1) continue;
+                if (dx * dx + dy * dy > (rad + 1) * (rad + 1)) continue;
                 int idx = j * n + i;
-                r.blend(idx, BG, bgAlpha);
                 double wx = px + zoom * (cos * dx + sin * dy);
                 double wz = pz + zoom * (-sin * dx + cos * dy);
-                int bx = (int) Math.floor(wx), bz = (int) Math.floor(wz);
-                int col = slice || under ? CaveSlice.color(bx, bz) : 0;
-                if (col != 0) {
-                    r.blend(idx, col, 0.96f);
-                } else if (!slice) {
-                    col = far ? WorldMapStore.colorFar(bx, bz) : WorldMapStore.color(bx, bz);
-                    // underground, the surface above you is only a dim guide around the slice
-                    if (col != 0) r.blend(idx, col, under ? 0.45f : 0.96f);
+                int col = slice || under ? CaveSlice.color((int) Math.floor(wx), (int) Math.floor(wz)) : 0;
+                if (col == 0 && !slice) {
+                    col = map.at(wx, wz);
+                    // underground, the surface above you is a dimmer guide around the slice
+                    if (col != 0 && under) col = 0xFF000000 | MapPainter.scale(col & 0xFFFFFF, 0.72f);
                 }
-                float edge = smooth(0.7f, 1.0f, dist / rad);
-                r.darken(idx, edge * 0.35f);
+                if (col != 0) r.blend(idx, col, 1f);
+                else r.blend(idx, BG, bgAlpha);
             }
         }
 
@@ -326,33 +323,17 @@ public final class WorldMinimapHud extends HudElement {
         float heading = rot ? 0f : (float) Math.toRadians(yaw + 180.0);
         MapIcons.arrow(r, c, c, k, heading);
 
-        // Christmas frame: dark groove, gold band, candy-cane ring, holly at north
-        r.ring(c, c, rad - 3.2f * k, 0.8f * k, DARK, 0.5f);
-        r.ring(c, c, rad - 1.4f * k, 2.6f * k, GOLD_DARK, 0.95f);
-        candyCane(r, c, rad - 1.4f * k, 1.8f * k);
-        float rN = c - 5.5f * k;
-        float hx = c + sin * rN, hy = c - cos * rN;
-        r.disc(hx, hy, 4.6f * k, PINE, 0.95f);
-        r.ring(hx, hy, 4.6f * k, 0.8f * k, GOLD, 0.9f);
-        r.disc(hx - 3.6f * k, hy + 3.2f * k, 1.1f * k, CRIMSON, 1f);
-        r.disc(hx + 3.6f * k, hy + 3.2f * k, 1.1f * k, CRIMSON, 1f);
-        r.mask(c, c, rad);
-    }
-
-    /** Red and white stripes around the ring. */
-    private static void candyCane(Raster r, float c, float rad, float width) {
-        int n = r.n;
-        float out = rad + width / 2 + 1, in = rad - width / 2 - 1;
-        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-            float dx = x + 0.5f - c, dy = y + 0.5f - c;
-            float d = (float) Math.sqrt(dx * dx + dy * dy);
-            if (d < in || d > out) continue;
-            float cov = Math.max(0, Math.min(1, width / 2 + 0.5f - Math.abs(d - rad)));
-            if (cov <= 0) continue;
-            double ang = Math.atan2(dy, dx) + (d - rad) * 0.15;
-            boolean red = ((int) Math.floor((ang + Math.PI) / (Math.PI / 18))) % 2 == 0;
-            r.blend(y * n + x, red ? CRIMSON : SNOW, cov);
+        // a plain dark ring with a thin gold line, and a small plate for each compass point
+        r.ring(c, c, rad - 1.5f * k, 3f * k, FRAME, 1f);
+        r.ring(c, c, rad - 2.9f * k, 0.5f * k, GOLD, 0.75f);
+        float rN = c - RIM * k;
+        for (int d = 0; d < 4; d++) {
+            double a = theta + d * Math.PI / 2;
+            float hx = c + (float) Math.sin(a) * rN, hy = c - (float) Math.cos(a) * rN;
+            r.disc(hx, hy, 5f * k, FRAME, 1f);
+            if (d == 0) r.ring(hx, hy, 4.6f * k, 0.5f * k, GOLD, 0.75f);
         }
+        r.mask(c, c, rad);
     }
 
     /** Ping world names may carry a backend prefix; compare on the bare world name. */
@@ -374,8 +355,4 @@ public final class WorldMinimapHud extends HudElement {
         return new float[]{cos * dx - sin * dz, sin * dx + cos * dz};
     }
 
-    private static float smooth(float e0, float e1, float x) {
-        float t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
-        return t * t * (3 - 2 * t);
-    }
 }

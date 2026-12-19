@@ -19,7 +19,7 @@ public final class CaveSlice {
     public static final int RADIUS = 64;
     private static final int SIDE = RADIUS * 2 + 1;
     private static final int SCAN_DOWN = 16;
-    private static final int WALL = 0xFF2B2522;
+    private static final int WALL = 0xFF23262D, WALL_EDGE = 0xFF0E1014;
 
     private static final int[] argb = new int[SIDE * SIDE];
     private static int originX = Integer.MIN_VALUE, originZ, originY;
@@ -129,9 +129,7 @@ public final class CaveSlice {
                             || (dz > 0 && colors[i - SIDE] != -1 && heights[i - SIDE] != Integer.MIN_VALUE)
                             || (dx < SIDE - 1 && colors[i + 1] != -1 && heights[i + 1] != Integer.MIN_VALUE)
                             || (dz < SIDE - 1 && colors[i + SIDE] != -1 && heights[i + SIDE] != Integer.MIN_VALUE);
-                    int wx = px - RADIUS + dx, wz = pz - RADIUS + dz;
-                    int g = MapPainter.grain(wx, wz);
-                    argb[i] = edge ? 0xFF15110E : (0xFF000000 | MapPainter.scale(WALL & 0xFFFFFF, 0.92f + g / 255f * 0.16f));
+                    argb[i] = edge ? WALL_EDGE : WALL;
                     continue;
                 }
                 int hw = dx > 0 && colors[i - 1] > 0 ? heights[i - 1] : h;
@@ -139,7 +137,7 @@ public final class CaveSlice {
                 if (dx > 0 && colors[i - 1] == -1) hw = h + 3;
                 float dim = Math.max(0, (py - h - 1) / (float) SCAN_DOWN) * 0.75f;
                 boolean isWater = c == MapPainter.WATER;
-                argb[i] = MapPainter.paint(c, h, hw, hn, isWater ? 2 : 0, false, px - RADIUS + dx, pz - RADIUS + dz, dim);
+                argb[i] = MapPainter.paint(c, h, hw, hn, isWater ? 2 : 0, dim);
             }
         }
         revision++;

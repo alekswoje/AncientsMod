@@ -282,11 +282,53 @@ public final class WorldMapStore {
         return m.painted[Math.floorMod(z, 512) * 512 + Math.floorMod(x, 512)];
     }
 
-    /** Like {@link #color} but averaged over the 4 x 4 block cell, for far zoom. */
-    public static int colorFar(int x, int z) {
-        MapRegion m = region(Math.floorDiv(x, 512), Math.floorDiv(z, 512));
-        if (m == null) return 0;
-        return m.mip4[(Math.floorMod(z, 512) >> 2) * 128 + (Math.floorMod(x, 512) >> 2)];
+    /**
+     * Reads the map for a whole picture: single blocks up close, the averaged pictures blended smoothly
+     * further out. Keeps the region it read last, so a frame does not look one up per pixel. Client
+     * thread, one per picture.
+     */
+    public static final class Sampler {
+        private final int cell;
+        private int rx, rz;
+        private MapRegion last;
+        private boolean any;
+
+        /** @param blocksPerPixel blocks covered by one pixel of the picture */
+        public Sampler(float blocksPerPixel) {
+            cell = blocksPerPixel < 1.25f ? 1 : blocksPerPixel < 2.5f ? 2 : blocksPerPixel < 6f ? 4 : 8;
+        }
+
+        /** ARGB at a world position, 0 when unknown or still loading. */
+        public int at(double wx, double wz) {
+            if (cell == 1) return cellColor((int) Math.floor(wx), (int) Math.floor(wz));
+            double u = wx / cell - 0.5, v = wz / cell - 0.5;
+            int x0 = (int) Math.floor(u), z0 = (int) Math.floor(v);
+            float fx = (float) (u - x0), fz = (float) (v - z0);
+            float w = 0, r = 0, g = 0, b = 0;
+            for (int i = 0; i < 4; i++) {
+                int c = cellColor(x0 + (i & 1), z0 + (i >> 1));
+                if (c == 0) continue;
+                float t = ((i & 1) == 1 ? fx : 1 - fx) * ((i >> 1) == 1 ? fz : 1 - fz);
+                w += t;
+                r += t * ((c >> 16) & 0xFF);
+                g += t * ((c >> 8) & 0xFF);
+                b += t * (c & 0xFF);
+            }
+            if (w < 0.5f) return 0;
+            return 0xFF000000 | (Math.round(r / w) << 16) | (Math.round(g / w) << 8) | Math.round(b / w);
+        }
+
+        private int cellColor(int cx, int cz) {
+            int side = 512 / cell;
+            int x = Math.floorDiv(cx, side), z = Math.floorDiv(cz, side);
+            if (!any || x != rx || z != rz) {
+                last = region(x, z);
+                rx = x;
+                rz = z;
+                any = true;
+            }
+            return last == null ? 0 : last.picture(cell)[Math.floorMod(cz, side) * side + Math.floorMod(cx, side)];
+        }
     }
 
     /** Block y of the surface the server saw at (x, z), or Integer.MIN_VALUE. */
