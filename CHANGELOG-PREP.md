@@ -14,6 +14,8 @@
 
 ## UI & Screens
 
+- Every wheel on the **Hunter tree** has a faint picture behind it of what its nodes give (a shield for Armour, a flame for Ignite, a boot for movement speed), like the mining tree.
+
 ## Input & Keybinds
 
 ## Networking & Server Integration

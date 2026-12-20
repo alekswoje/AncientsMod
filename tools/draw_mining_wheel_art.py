@@ -80,9 +80,8 @@ SYMBOLS = {
 }
 
 
-def style_glow(key, size, r):
+def style_glow(symbol, col, size, r):
     """A soft glow of the theme's colour shaped like the symbol, bleeding a little past the ring."""
-    col = COLOUR[key]
     img = Image.new("RGBA", (size, size))
     d = ImageDraw.Draw(img)
     c = size / 2
@@ -91,7 +90,7 @@ def style_glow(key, size, r):
     hd.ellipse([c - r * 1.15, c - r * 1.15, c + r * 1.15, c + r * 1.15], fill=col + (26,))
     halo = halo.filter(ImageFilter.GaussianBlur(r * 0.35))
     sc = r * 0.68
-    for kind, ps in SYMBOLS[key]:
+    for kind, ps in symbol:
         q = [to_px(p, size, sc) for p in ps]
         if kind == "poly":
             d.polygon(q, fill=col + (70,))
@@ -113,10 +112,16 @@ def style_glow(key, size, r):
 def _mul(a, b):
     return Image.frombytes("L", a.size, bytes(x * y // 255 for x, y in zip(a.tobytes(), b.tobytes())))
 
-if __name__ == "__main__":
-    rows = (len(ART) + PER_ROW - 1) // PER_ROW
+
+def write_sheet(art, symbols, colours, path):
+    """One CELL per art name, PER_ROW to a row (tools/draw_hunter_wheel_art.py uses this too)."""
+    rows = (len(art) + PER_ROW - 1) // PER_ROW
     sheet = Image.new("RGBA", (CELL * PER_ROW, CELL * rows))
-    for i, key in enumerate(ART):
-        sheet.alpha_composite(style_glow(key, CELL, CELL / 3), ((i % PER_ROW) * CELL, (i // PER_ROW) * CELL))
-    sheet.save(os.path.normpath(OUT))
-    print("wrote", os.path.normpath(OUT), sheet.size)
+    for i, key in enumerate(art):
+        sheet.alpha_composite(style_glow(symbols[key], colours[key], CELL, CELL / 3), ((i % PER_ROW) * CELL, (i // PER_ROW) * CELL))
+    sheet.save(os.path.normpath(path))
+    print("wrote", os.path.normpath(path), sheet.size)
+
+
+if __name__ == "__main__":
+    write_sheet(ART, SYMBOLS, COLOUR, OUT)

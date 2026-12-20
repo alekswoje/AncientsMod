@@ -26,7 +26,8 @@ import java.util.Locale;
 /**
  * The whole Hunter tree on one screen, PoE style: drag to move, scroll to zoom. The server
  * sends where each node goes; links inside a wheel draw as arcs around it, the rest straight.
- * No names are drawn on the tree (owner 2026-10-15). Drawn with
+ * No names are drawn on the tree (owner 2026-10-15); each wheel has a faint picture of what it gives behind
+ * its ring instead (owner 2026-12-19, {@link TreeWheelArt}). Drawn with
  * the server dialog's own art (dusk sky, bronze frame, node icons, gold links), exported by
  * {@code _draw_hunter_gui.py --mod-out}, so the two views look the same. The server stays the
  * authority: clicks go out as {@link NetworkHandler#sendHunterTreeAction} and the screen
@@ -41,6 +42,10 @@ public final class HunterTreeScreen extends Screen {
     private static final Identifier PLAQUES = tex("plaques");
     private static final Identifier TITLE = tex("title");
     private static final Identifier STATS = tex("stats");
+    /** wheel_art.png cells, in order (tools/draw_hunter_wheel_art.py; PrisonsCore HunterWheelArtTest has the same list). */
+    static final List<String> ART = List.of("damage", "melee", "projectile", "wand", "bow", "sword", "axe", "crit",
+            "haste", "move", "area", "armour", "life", "leech", "shock", "ignite", "poison", "bleed", "duration");
+    private final TreeWheelArt wheelArt = new TreeWheelArt(tex("wheel_art"), ART);
 
     private static final int ICON_W = 21, ICON_H = 17, KINDS = 58;
     private static final int COL_W = 104, COL_X = 12, PLAQUE_W = 80, PLAQUE_H = 13;
@@ -204,6 +209,8 @@ public final class HunterTreeScreen extends Screen {
         ctx.getMatrices().scale(zoom, zoom);
         ctx.getMatrices().translate(-camX, -camY);
         try {
+            float[] view = viewRect();
+            wheelArt.draw(ctx, l, i -> taken(l, s, i), view[0], view[1], view[2], view[3]);
             drawEdges(ctx, l, s);
             drawNodes(ctx, l, s, hovered);
         } finally {

@@ -27,7 +27,7 @@ import java.util.Locale;
  * The mining web and six ascendancy trees on one screen, PoE style: drag to move, scroll to zoom. The server
  * sends where each node goes; links inside a wheel draw as arcs around it, the rest straight.
  * No names are drawn on the tree (owner 2026-10-15); each wheel has a faint picture of what it gives behind its
- * ring instead (owner 2026-12-18, {@link #drawWheelArt}). Drawn with
+ * ring instead (owner 2026-12-18, {@link TreeWheelArt}). Drawn with
  * the Hunter screen's shared frame art (dusk sky, bronze frame and gold links), exported by
  * {@code _draw_hunter_gui.py --mod-out}, so the two views look the same; the node icons are
  * {@code gui/mining/nodes.png} from {@code _draw_mining_mod_icons.py}, in the Hunter icon style. The server stays the
@@ -39,7 +39,6 @@ public final class MiningTreeScreen extends Screen {
     private static final Identifier NODES = Identifier.of("ancientsmod", "textures/gui/mining/nodes.png");
     private static final Identifier GLOW = Identifier.of("ancientsmod", "textures/gui/mining/nodes_glow.png");
     /** One 9x9 icon per MiningStat ordinal, drawn by tools/draw_mining_stat_icons.py. */
-    private static final Identifier WHEEL_ART = Identifier.of("ancientsmod", "textures/gui/mining/wheel_art.png");
     private static final Identifier STAT_ICONS = Identifier.of("ancientsmod", "textures/gui/mining/stats.png");
     private static final Identifier SKY = tex("sky");
     private static final Identifier FRAME = tex("frame");
@@ -102,8 +101,11 @@ public final class MiningTreeScreen extends Screen {
     private HunterTreeLayoutPayload rowsFor;
     private int rowsView = -1;
     private int[] rows;
-    private HunterTreeLayoutPayload wheelsFor;
-    private List<WheelArt> wheels = List.of();
+    /** wheel_art.png cells, in order (tools/draw_mining_wheel_art.py; PrisonsCore WheelArtTest has the same list). */
+    static final List<String> ART = List.of("energy", "powerball", "shatter", "ore", "capacity", "tax", "xp",
+            "speed", "proc", "jewel", "shard", "meteorite", "key", "chart");
+    private final TreeWheelArt wheelArt =
+            new TreeWheelArt(Identifier.of("ancientsmod", "textures/gui/mining/wheel_art.png"), ART);
 
     private boolean pressed, dragging;
     private double pressX, pressY;
@@ -287,7 +289,7 @@ public final class MiningTreeScreen extends Screen {
         ctx.getMatrices().scale(zoom, zoom);
         ctx.getMatrices().translate(-camX, -camY);
         try {
-            if (s.activePreset() == 0) drawWheelArt(ctx, l, s, vx0, vy0, vx1, vy1);
+            if (s.activePreset() == 0) wheelArt.draw(ctx, l, i -> taken(l, s, i), vx0, vy0, vx1, vy1);
             drawEdges(ctx, l, s, vx0, vy0, vx1, vy1);
             drawNodes(ctx, l, s, rows, hovered, vx0, vy0, vx1, vy1);
         } finally {
@@ -375,69 +377,6 @@ public final class MiningTreeScreen extends Screen {
                 int hw = halfW(row) + 2;
                 ctx.fill(cx - hw, cy + halfH(row) + 2, cx + hw + 1, cy + halfH(row) + 3, 0xFFFF6A5A);
             }
-        }
-    }
-
-    // ── Wheel art ──────────────────────────────────────────────────────────
-
-    /** wheel_art.png cells, in order (tools/draw_mining_wheel_art.py; PrisonsCore WheelArtTest has the same list). */
-    private static final List<String> ART = List.of("energy", "powerball", "shatter", "ore", "capacity", "tax", "xp",
-            "speed", "proc", "jewel", "shard", "meteorite", "key", "chart");
-    private static final int ART_CELL = 128, ART_PER_ROW = 7;
-
-    /** One wheel's picture: its centre, ring radius, wheel_art.png cell and ring nodes. */
-    private record WheelArt(float cx, float cy, float r, int cell, int[] members) {}
-
-    /**
-     * The mining view's wheel pictures, worked out once per layout. The server sends each as a label
-     * "art:&lt;name&gt;" at the wheel's centre (PrisonsCore mining-tree-map6-wheels.txt); a server that sends none
-     * gets no pictures.
-     */
-    private List<WheelArt> wheels(HunterTreeLayoutPayload l) {
-        if (wheelsFor == l) return wheels;
-        java.util.Map<Long, List<Integer>> groups = new java.util.HashMap<>();
-        for (int i = 0; i < l.nodes().size(); i++) {
-            var n = l.nodes().get(i);
-            if (n.wheel()) groups.computeIfAbsent(centreKey(n.cx(), n.cy()), k -> new ArrayList<>()).add(i);
-        }
-        List<WheelArt> out = new ArrayList<>();
-        for (var label : l.labels()) {
-            if (!label.name().startsWith("art:")) continue;
-            int cell = ART.indexOf(label.name().substring(4));
-            List<Integer> g = groups.get(centreKey(label.px(), label.py()));
-            if (cell < 0 || g == null) continue;
-            var first = l.nodes().get(g.get(0));
-            float r = (float) Math.hypot(first.px() - first.cx(), first.py() - first.cy());
-            out.add(new WheelArt(first.cx(), first.cy(), r, cell, g.stream().mapToInt(Integer::intValue).toArray()));
-        }
-        wheelsFor = l;
-        wheels = out;
-        return out;
-    }
-
-    private static long centreKey(float x, float y) {
-        return ((long) Math.round(x * 2) << 32) ^ (Math.round(y * 2) & 0xFFFFFFFFL);
-    }
-
-    /**
-     * A faint picture of what each wheel gives, behind its ring (owner 2026-12-18, PoE style, "soft glow"): a blurred
-     * shape in the theme's colour, a little brighter once the wheel has a node taken.
-     */
-    private void drawWheelArt(DrawContext ctx, HunterTreeLayoutPayload l, HunterTreeStatePayload s,
-                              float vx0, float vy0, float vx1, float vy1) {
-        for (WheelArt w : wheels(l)) {
-            float half = 1.5f * w.r();
-            if (w.cx() + half < vx0 || w.cx() - half > vx1 || w.cy() + half < vy0 || w.cy() - half > vy1) continue;
-            boolean any = false;
-            for (int i : w.members()) if (taken(l, s, i)) { any = true; break; }
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate(w.cx(), w.cy());
-            ctx.getMatrices().scale(2 * half / ART_CELL, 2 * half / ART_CELL);
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WHEEL_ART, -ART_CELL / 2, -ART_CELL / 2,
-                    (w.cell() % ART_PER_ROW) * ART_CELL, (w.cell() / ART_PER_ROW) * ART_CELL, ART_CELL, ART_CELL,
-                    ART_CELL * ART_PER_ROW, ART_CELL * ((ART.size() + ART_PER_ROW - 1) / ART_PER_ROW),
-                    any ? 0xFFFFFFFF : 0xB4FFFFFF);
-            ctx.getMatrices().popMatrix();
         }
     }
 
