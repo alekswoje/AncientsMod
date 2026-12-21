@@ -1,6 +1,7 @@
 package com.aleks.ancientsmod.client.hud;
 
 import com.aleks.ancientsmod.client.ServerAllowlist;
+import com.aleks.ancientsmod.client.map.WorldMinimapHud;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -46,6 +47,15 @@ public final class HudRenderer {
         int x = HudPositions.getX(el, screenW);
         int y = HudPositions.getY(el, screenH);
         float scale = HudPositions.getScale(el);
+        WorldMinimapHud map = el == WorldMinimapHud.INSTANCE && !(mc.currentScreen instanceof HudEditScreen)
+                ? WorldMinimapHud.INSTANCE : null;
+        if (map != null) {
+            HudPlacement.Spot at = HudPlacement.map(x, y, map.size(), WorldMinimapHud.FOOT, scale, screenW, screenH,
+                    SidebarBox.of(mc, screenW, screenH));
+            x = at.x();
+            y = at.y();
+            map.drawAt(at.size());
+        }
 
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);
@@ -54,6 +64,7 @@ public final class HudRenderer {
             el.render(ctx, mc.textRenderer, tickDelta);
         } finally {
             ctx.getMatrices().popMatrix();
+            if (map != null) map.drawAt(0);
         }
     }
 }

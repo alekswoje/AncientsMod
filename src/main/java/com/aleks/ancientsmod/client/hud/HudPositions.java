@@ -25,8 +25,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Positions are stored as absolute pixels rather than percent-of-screen
  * because the editor lets the player drag to an exact pixel and we don't want
- * a window resize to nudge them off by a half-pixel. On a screen-size change
- * we just clamp to keep elements visible (see {@link #getX}).
+ * a window resize to nudge them off by a half-pixel. The screen width is stored with x
+ * ({id}.sw): on another size a widget on the right keeps its distance to the right edge, and
+ * every widget is kept fully on screen (see {@link HudPlacement}).
  */
 public final class HudPositions {
 
@@ -36,6 +37,9 @@ public final class HudPositions {
     private static final Map<String, Integer> X_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Integer> Y_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Float> SCALE_CACHE = new ConcurrentHashMap<>();
+
+    /** The screen width each x was stored on, so it can follow the right edge on another monitor. */
+    private static final Map<String, Integer> SW_CACHE = new ConcurrentHashMap<>();
 
     private static volatile boolean loaded = false;
 
@@ -66,6 +70,7 @@ public final class HudPositions {
             try {
                 switch (field) {
                     case "x" -> X_CACHE.put(id, Integer.parseInt(value));
+                    case "sw" -> SW_CACHE.put(id, Integer.parseInt(value));
                     case "y" -> Y_CACHE.put(id, Integer.parseInt(value));
                     case "scale" -> SCALE_CACHE.put(id, Float.parseFloat(value));
                 }
@@ -83,6 +88,9 @@ public final class HudPositions {
         for (Map.Entry<String, Integer> e : Y_CACHE.entrySet()) {
             props.setProperty(e.getKey() + ".y", Integer.toString(e.getValue()));
         }
+        for (Map.Entry<String, Integer> e : SW_CACHE.entrySet()) {
+            props.setProperty(e.getKey() + ".sw", Integer.toString(e.getValue()));
+        }
         for (Map.Entry<String, Float> e : SCALE_CACHE.entrySet()) {
             props.setProperty(e.getKey() + ".scale", Float.toString(e.getValue()));
         }
@@ -96,18 +104,25 @@ public final class HudPositions {
         }
     }
 
-    /** Stored x, or the element's default. Clamped so widget stays at least partially on screen. */
+    /** Stored x, or the element's default. Always fully on screen. */
     public static int getX(HudElement el, int screenWidth) {
         Integer stored = X_CACHE.get(el.id());
-        int raw = stored != null ? stored : el.defaultX(screenWidth);
-        return clamp(raw, screenWidth, el.width(), getScale(el));
+        int w = Math.max(1, Math.round(el.width() * getScale(el)));
+        if (stored == null) return HudPlacement.fit(el.defaultX(screenWidth), screenWidth, w);
+        Integer on = SW_CACHE.get(el.id());
+        if (on == null && stored >= 0 && stored + w <= screenWidth) {
+            // Saved before widths were stored, and it fits here: this is the size it was placed on.
+            SW_CACHE.put(el.id(), on = screenWidth);
+            save();
+        }
+        return HudPlacement.x(stored, on == null ? 0 : on, screenWidth, w);
     }
 
     /** Stored y, or the element's default. */
     public static int getY(HudElement el, int screenHeight) {
         Integer stored = Y_CACHE.get(el.id());
         int raw = stored != null ? stored : el.defaultY(screenHeight);
-        return clamp(raw, screenHeight, el.height(), getScale(el));
+        return HudPlacement.fit(raw, screenHeight, Math.max(1, Math.round(el.height() * getScale(el))));
     }
 
     /** Stored scale, or 1.0. Clamped 0.5..2.0 to keep widgets readable. */
@@ -119,6 +134,7 @@ public final class HudPositions {
 
     public static void setX(HudElement el, int x) {
         X_CACHE.put(el.id(), x);
+        SW_CACHE.put(el.id(), net.minecraft.client.MinecraftClient.getInstance().getWindow().getScaledWidth());
     }
 
     public static void setY(HudElement el, int y) {
@@ -132,6 +148,7 @@ public final class HudPositions {
     /** Reset one element back to defaults (writes nothing to disk until {@link #save} is called). */
     public static void reset(HudElement el) {
         X_CACHE.remove(el.id());
+        SW_CACHE.remove(el.id());
         Y_CACHE.remove(el.id());
         SCALE_CACHE.remove(el.id());
     }
@@ -139,6 +156,7 @@ public final class HudPositions {
     /** Resets every element back to defaults. */
     public static void resetAll() {
         X_CACHE.clear();
+        SW_CACHE.clear();
         Y_CACHE.clear();
         SCALE_CACHE.clear();
     }
@@ -150,14 +168,5 @@ public final class HudPositions {
             out.put(id, new int[] { X_CACHE.getOrDefault(id, 0), Y_CACHE.getOrDefault(id, 0) });
         }
         return out;
-    }
-
-    private static int clamp(int value, int screenSize, int widgetSize, float scale) {
-        int scaled = Math.max(1, Math.round(widgetSize * scale));
-        // Keep at least 8 px visible on the trailing edge so a half-off-screen
-        // widget after a resize can still be grabbed and dragged back.
-        int min = -(scaled - 8);
-        int max = screenSize - 8;
-        return Math.max(min, Math.min(max, value));
     }
 }

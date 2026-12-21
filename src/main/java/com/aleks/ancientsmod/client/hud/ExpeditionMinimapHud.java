@@ -78,7 +78,7 @@ public final class ExpeditionMinimapHud extends HudElement {
     @Override public int defaultX(int screenWidth) { return screenWidth - size() - 5; }
     @Override public int defaultY(int screenHeight) { return 5; }
 
-    public int size() { return Math.max(60, Math.min(240, HudSettings.getInt(SHARED, KEY_SIZE, DEFAULT_SIZE))); }
+    public int size() { return com.aleks.ancientsmod.client.map.WorldMinimapHud.INSTANCE.size(); }
 
     /** World blocks per GUI pixel at HUD scale 1. */
     public float blocksPerPx() {

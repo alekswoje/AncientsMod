@@ -85,11 +85,17 @@ public final class WorldMinimapHud extends HudElement {
     @Override public String editorPlaceholder() { return "Minimap"; }
     @Override public int width() { return size(); }
     /** The map plus a line for your coordinates under it. */
-    @Override public int height() { return size() + 11; }
+    @Override public int height() { return size() + FOOT; }
     @Override public int defaultX(int screenWidth) { return screenWidth - size() - 5; }
     @Override public int defaultY(int screenHeight) { return 5; }
 
-    public int size() { return Math.max(60, Math.min(240, HudSettings.getInt(id(), KEY_SIZE, DEFAULT_SIZE))); }
+    /** The coordinates line under the map. */
+    public static final int FOOT = 11;
+    /** The size this frame is drawn at when the scoreboard leaves less room, or 0. */
+    private int drawSize;
+    public void drawAt(int size) { drawSize = size; }
+
+    public int size() { return drawSize > 0 ? drawSize : Math.max(60, Math.min(240, HudSettings.getInt(id(), KEY_SIZE, DEFAULT_SIZE))); }
     boolean rotates() { return HudSettings.getBoolean(id(), KEY_ROTATE, false); }
     boolean showPlayers() { return HudSettings.getBoolean(id(), KEY_PLAYERS, true); }
     boolean showPlaces() { return HudSettings.getBoolean(id(), KEY_PLACES, true); }
