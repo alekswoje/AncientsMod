@@ -10,8 +10,6 @@
 
 ## HUDs
 
-- The minimap no longer covers the scoreboard, and widgets stay fully on screen when you change monitor or window size.
-
 ## Rendering & Visuals
 
 ## UI & Screens
