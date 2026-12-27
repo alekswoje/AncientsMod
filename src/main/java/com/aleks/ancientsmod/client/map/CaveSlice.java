@@ -49,6 +49,11 @@ public final class CaveSlice {
 
     public static int revision() { return revision; }
 
+    /** Whether there is a slice, and the block it was cut around. */
+    static boolean built() { return originX != Integer.MIN_VALUE; }
+    static int originX() { return originX; }
+    static int originZ() { return originZ; }
+
     /** Client tick: decide underground or not (with a little hysteresis) and rebuild when needed. */
     public static void tick(MinecraftClient mc) {
         PlayerEntity p = mc.player;

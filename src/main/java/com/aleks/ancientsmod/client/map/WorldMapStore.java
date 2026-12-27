@@ -295,7 +295,12 @@ public final class WorldMapStore {
 
         /** @param blocksPerPixel blocks covered by one pixel of the picture */
         public Sampler(float blocksPerPixel) {
-            cell = blocksPerPixel < 1.25f ? 1 : blocksPerPixel < 2.5f ? 2 : blocksPerPixel < 6f ? 4 : 8;
+            cell = cellFor(blocksPerPixel);
+        }
+
+        /** Blocks a side of the picture it reads: 1 is the sharp one, the others are blended. */
+        static int cellFor(float blocksPerPixel) {
+            return blocksPerPixel < 1.25f ? 1 : blocksPerPixel < 2.5f ? 2 : blocksPerPixel < 6f ? 4 : 8;
         }
 
         /** ARGB at a world position, 0 when unknown or still loading. */
