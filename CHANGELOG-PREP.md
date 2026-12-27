@@ -10,8 +10,6 @@
 
 ## HUDs
 
-- The minimap no longer lowers your FPS while you walk or look around.
-
 ## Rendering & Visuals
 
 ## UI & Screens
